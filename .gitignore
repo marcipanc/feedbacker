@@ -14,10 +14,12 @@ dist/
 dist-ssr/
 bin/
 obj/
+[Dd]ebug/
+[Rr]elease/
 *.local
 
 # Editor directories and files
-*.vs/
+.vs/
 .vscode/*
 !.vscode/extensions.json
 .idea/
@@ -29,3 +31,4 @@ obj/
 *.suo
 *.userosscache
 *.sln.docstates
+*obj\\Debug*
