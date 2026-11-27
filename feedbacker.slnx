@@ -1,7 +1,10 @@
 <Solution>
+  <Project Path="feedbacker.Application/feedbacker.Application.csproj" />
   <Project Path="feedbacker.client/feedbacker.client.esproj">
     <Build />
     <Deploy />
   </Project>
+  <Project Path="feedbacker.Domain/feedbacker.Domain.csproj" />
+  <Project Path="feedbacker.Infrastructure/feedbacker.Infrastructure.csproj" />
   <Project Path="feedbacker.Server/feedbacker.Server.csproj" />
 </Solution>
