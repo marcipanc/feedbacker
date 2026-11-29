@@ -1,12 +1,24 @@
+using feedbacker.Server.Middleware;
+
 var builder = WebApplication.CreateBuilder(args);
 
-// Add services to the container.
+builder.Services.AddProblemDetails(options =>
+{
+    options.CustomizeProblemDetails = ctx =>
+    {
+        ctx.ProblemDetails.Extensions["timestamp"] = DateTime.UtcNow;
+        ctx.ProblemDetails.Instance = $"{ctx.HttpContext.Request.Method} {ctx.HttpContext.Request.Path}";
+    };
+});
 
 builder.Services.AddControllers();
-// Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
 builder.Services.AddOpenApi();
+builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
 
 var app = builder.Build();
+
+app.UseExceptionHandler();
+app.UseStatusCodePages();
 
 app.UseDefaultFiles();
 app.MapStaticAssets();
@@ -22,6 +34,17 @@ app.UseHttpsRedirection();
 app.UseAuthorization();
 
 app.MapControllers();
+
+app.MapGet("/test-error/{type}", (string type) =>
+{
+    throw type switch
+    {
+        "400" => new ArgumentException("Некорректный аргумент"),
+        "404" => new KeyNotFoundException("Запись не найдена"),
+        "409" => new InvalidOperationException("Конфликт состояния"),
+        _ => new Exception("Секретная ошибка базы данных!")
+    };
+});
 
 app.MapFallbackToFile("/index.html");
 
