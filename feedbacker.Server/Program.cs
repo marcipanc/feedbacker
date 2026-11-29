@@ -35,17 +35,6 @@ app.UseAuthorization();
 
 app.MapControllers();
 
-app.MapGet("/test-error/{type}", (string type) =>
-{
-    throw type switch
-    {
-        "400" => new ArgumentException("Некорректный аргумент"),
-        "404" => new KeyNotFoundException("Запись не найдена"),
-        "409" => new InvalidOperationException("Конфликт состояния"),
-        _ => new Exception("Секретная ошибка базы данных!")
-    };
-});
-
 app.MapFallbackToFile("/index.html");
 
 app.Run();
