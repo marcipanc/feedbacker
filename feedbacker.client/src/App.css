@@ -1,11 +1,262 @@
-﻿#root {
-    max-width: 1280px;
-    margin: 0 auto;
-    padding: 2rem;
-    text-align: center;
+﻿/* Стили в духе ulearn.me: белый фон, контейнер ~864px, тёмные пилюли, синие ссылки */
+
+.app {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    min-height: 100svh;
 }
 
-th, td {
-    padding-left: 1rem;
-    padding-right: 1rem;
+/* —— Шапка —— */
+.app-header {
+    position: sticky;
+    top: 0;
+    z-index: 10;
+    height: var(--header-height);
+    background: var(--bg);
+    border-bottom: 2px solid #f2f2f2;
+    display: flex;
+    align-items: center;
+}
+
+.app-header__inner {
+    width: 100%;
+    max-width: 864px;
+    margin: 0 auto;
+    padding: 0 15px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+}
+
+.app-header__brand {
+    font-size: 18px;
+    font-weight: 700;
+    color: #366af3;
+    text-decoration: none;
+    line-height: 48px;
+}
+
+.app-header__brand:hover {
+    color: #2e5ad1;
+    text-decoration: none;
+}
+
+.app-header__nav {
+    display: flex;
+    align-items: center;
+    gap: 20px;
+}
+
+.app-header__nav a {
+    color: #666;
+    text-decoration: none;
+    font-size: 15px;
+}
+
+.app-header__nav a:hover {
+    color: #111;
+}
+
+/* —— Основной контейнер —— */
+.app-main {
+    flex: 1;
+    width: 100%;
+    max-width: 864px;
+    margin: 0 auto;
+    padding: 40px 15px 24px;
+}
+
+.page-intro {
+    margin-bottom: 32px;
+    text-align: left;
+}
+
+.page-intro__lead {
+    margin-top: 8px;
+    color: var(--text-muted);
+    font-size: 17px;
+    max-width: 640px;
+}
+
+/* —— Карточка-панель (как course-tile / panel) —— */
+.panel {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 24px 40px 28px;
+    margin-bottom: 24px;
+}
+
+.panel h2 {
+    margin-bottom: 4px;
+}
+
+.panel__hint {
+    color: var(--text-muted);
+    font-size: 14px;
+    margin-bottom: 20px;
+}
+
+/* —— Поля файлов —— */
+.file-field {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin-bottom: 20px;
+}
+
+.file-field:last-of-type {
+    margin-bottom: 0;
+}
+
+.file-field__label {
+    font-weight: 600;
+    font-size: 15px;
+    color: var(--text-h);
+    cursor: pointer;
+}
+
+.file-field__hint {
+    font-weight: 400;
+    color: var(--text-muted);
+    font-size: 13px;
+}
+
+.file-field__input {
+    font: inherit;
+    color: var(--text);
+    padding: 10px 12px;
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    background: var(--bg);
+    max-width: 100%;
+    cursor: pointer;
+}
+
+.file-field__input::file-selector-button {
+    font: inherit;
+    font-size: 14px;
+    margin-right: 12px;
+    padding: 6px 16px;
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    background: var(--code-bg);
+    color: var(--text);
+    cursor: pointer;
+}
+
+.file-field__input::file-selector-button:hover {
+    background: #eee;
+}
+
+.file-field__status {
+    font-size: 13px;
+    color: var(--text-muted);
+    margin: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.file-field__status[data-selected='true'] {
+    color: var(--text-h);
+    font-family: var(--mono);
+    font-size: 13px;
+}
+
+/* —— Кнопки: тёмная пилюля как «Поехали» на ulearn —— */
+.actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-top: 8px;
+}
+
+.button {
+    font: inherit;
+    font-size: 16px;
+    font-weight: 600;
+    padding: 8px 32px;
+    border-radius: 50px;
+    border: 1px solid transparent;
+    background: var(--bg);
+    color: var(--text-h);
+    cursor: pointer;
+    text-decoration: none;
+    display: inline-block;
+    line-height: 1.4;
+    transition: background 0.15s ease, color 0.15s ease, opacity 0.15s ease;
+}
+
+.button:hover:not(:disabled) {
+    text-decoration: none;
+}
+
+.button:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+}
+
+.button--primary {
+    background: var(--btn-dark);
+    color: #fff;
+    border-color: var(--btn-dark);
+    padding: 6px 39px;
+    font-size: 18px;
+}
+
+.button--primary:hover:not(:disabled) {
+    background: var(--btn-dark-hover);
+    border-color: var(--btn-dark-hover);
+    color: #fff;
+}
+
+.button--secondary {
+    background: #e7f1ff;
+    color: #235db1;
+    border-color: #8dacda;
+    font-weight: 600;
+}
+
+.button--secondary:hover:not(:disabled) {
+    background: #4279ca;
+    border-color: #4279ca;
+    color: #fff;
+}
+
+/* —— Подвал —— */
+.app-footer {
+    max-width: 864px;
+    width: 100%;
+    margin: 60px auto 20px;
+    padding: 0 15px;
+    color: var(--text-muted);
+    font-size: 14px;
+    border-top: 1px solid var(--border);
+    padding-top: 16px;
+}
+
+.app-footer p {
+    margin: 3px 0;
+}
+
+.app-footer:hover {
+    color: #111;
+}
+
+@media (max-width: 640px) {
+    .panel {
+        padding: 20px 16px;
+    }
+
+    .actions {
+        flex-direction: column;
+    }
+
+    .button {
+        width: 100%;
+        text-align: center;
+    }
 }
