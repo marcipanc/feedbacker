@@ -2,12 +2,12 @@ namespace feedbacker.Application;
 
 public interface IDataReader
 {
-    Task<IStatisticsData> ReadAsync(CancellationToken cancellationToken = default);
+    Task<IStatisticsData> ReadAsync(CancellationToken ct = default);
 }
 
 public interface IDataExporter
 {
-    Task ExportAsync(IStatisticsResult calculatedData, CancellationToken cancellationToken = default);
+    Task ExportAsync(IStatisticsResult calculatedData, CancellationToken ct = default);
 }
 
 public interface IStatisticsCalculator
@@ -17,5 +17,5 @@ public interface IStatisticsCalculator
 
 public interface IStatisticsProcessor
 {
-    void Process();
+    Task ProcessAsync(CancellationToken ct = default);
 }
