@@ -1,21 +1,21 @@
 namespace feedbacker.Application;
 
-interface IDataReader
+public interface IDataReader
 {
     Task<IStatisticsData> ReadAsync(CancellationToken cancellationToken = default);
 }
 
-interface IDataExporter
+public interface IDataExporter
 {
     Task ExportAsync(IStatisticsResult calculatedData, CancellationToken cancellationToken = default);
 }
 
-interface IStatisticsCalculator
+public interface IStatisticsCalculator
 {   
     IStatisticsResult Calculate(IStatisticsData rawData);
 }
 
-interface IStatisticsProcessor
+public interface IStatisticsProcessor
 {
     void Process();
 }
