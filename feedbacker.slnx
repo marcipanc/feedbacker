@@ -7,4 +7,5 @@
   <Project Path="feedbacker.Domain/feedbacker.Domain.csproj" />
   <Project Path="feedbacker.Infrastructure/feedbacker.Infrastructure.csproj" />
   <Project Path="feedbacker.Server/feedbacker.Server.csproj" />
+  <Project Path="Tests/Tests.csproj" />
 </Solution>
