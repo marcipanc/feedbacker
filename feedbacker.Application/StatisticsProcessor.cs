@@ -1,6 +1,6 @@
 namespace feedbacker.Application;
 
-public class ProcessStatistics(
+public class StatisticsProcessor(
     IStatisticsCalculator statisticsCalculator, 
     IDataReader reader, 
     IDataExporter exporter
