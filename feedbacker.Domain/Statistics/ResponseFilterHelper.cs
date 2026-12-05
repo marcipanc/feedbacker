@@ -10,32 +10,41 @@ internal static class ResponseFilterHelper
             return responses;
 
         var targetGroup = new StudentGroup(groupFilter);
-        return responses
-            .Where(response => StudentGroup.TryParse(response.Group, out var currentGroup)
-                && currentGroup == targetGroup);
+        return responses.Where(response =>
+            StudentGroup.TryParse(response.Group, out var currentGroup)
+            && currentGroup == targetGroup);
     }
 
-    public static IEnumerable<string> GetRawAnswers(
+    public static IEnumerable<(StudentResponse Response, SubjectData Subject)> GetMatchingSubjects(
         IEnumerable<StudentResponse> responses,
         StatisticFilter context)
     {
         if (string.IsNullOrWhiteSpace(context.SubjectFilter))
             throw new ArgumentException("SubjectFilter must be specified.", nameof(context));
 
+        foreach (var response in FilterByGroup(responses, context.GroupFilter))
+        {
+            var subject = FindSubject(response, context.SubjectFilter);
+            if (subject is not null && MatchesCondition(subject, context))
+                yield return (response, subject);
+        }
+    }
+
+    public static IEnumerable<string> GetRawAnswers(
+        IEnumerable<StudentResponse> responses,
+        StatisticFilter context)
+    {
         if (string.IsNullOrWhiteSpace(context.QuestionTitleFilter))
             throw new ArgumentException("QuestionTitleFilter must be specified.", nameof(context));
 
-        return FilterByGroup(responses, context.GroupFilter)
-            .Select(response => FindSubject(response, context.SubjectFilter))
-            .Where(subject => subject is not null)
-            .Where(subject => MatchesCondition(subject!, context))
-            .SelectMany(subject => subject!.Answers)
+        return GetMatchingSubjects(responses, context)
+            .SelectMany(entry => entry.Subject.Answers)
             .Where(answer => IsSameTitle(answer.QuestionTitle, context.QuestionTitleFilter))
             .Where(answer => !string.IsNullOrWhiteSpace(answer.RawValue))
             .Select(answer => answer.RawValue!.Trim());
     }
 
-    private static SubjectData? FindSubject(StudentResponse response, string subjectFilter)
+    internal static SubjectData? FindSubject(StudentResponse response, string subjectFilter)
     {
         if (response.Subjects.TryGetValue(subjectFilter, out var directMatch))
             return directMatch;
@@ -43,6 +52,9 @@ internal static class ResponseFilterHelper
         return response.Subjects.Values
             .FirstOrDefault(subject => IsSameTitle(subject.SubjectName, subjectFilter));
     }
+
+    internal static bool IsSameTitle(string left, string right) =>
+        string.Equals(left.Trim(), right.Trim(), StringComparison.OrdinalIgnoreCase);
 
     private static bool MatchesCondition(SubjectData subject, StatisticFilter context)
     {
@@ -57,7 +69,4 @@ internal static class ResponseFilterHelper
                 expectedValue,
                 StringComparison.OrdinalIgnoreCase));
     }
-
-    private static bool IsSameTitle(string left, string right) =>
-        string.Equals(left.Trim(), right.Trim(), StringComparison.OrdinalIgnoreCase);
 }

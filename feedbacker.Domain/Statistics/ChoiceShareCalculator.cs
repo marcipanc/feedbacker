@@ -23,18 +23,25 @@ public class ChoiceShareCalculator : IStatisticCalculator
         ArgumentNullException.ThrowIfNull(studentResponses);
         ArgumentNullException.ThrowIfNull(context);
 
-        var filteredRespondents = ResponseFilterHelper
-            .FilterByGroup(studentResponses, context.GroupFilter)
-            .ToList();
+        if (string.IsNullOrWhiteSpace(context.SubjectFilter))
+            throw new ArgumentException("SubjectFilter must be specified.", nameof(context));
 
-        var matchingAnswers = ResponseFilterHelper
-            .GetRawAnswers(filteredRespondents, context)
-            .ToList();
+        if (string.IsNullOrWhiteSpace(context.QuestionTitleFilter))
+            throw new ArgumentException("QuestionTitleFilter must be specified.", nameof(context));
+
+        var eligibleResponses = GetEligibleResponses(studentResponses, context).ToList();
+        var matchingAnswers = eligibleResponses
+            .Select(response => ResponseFilterHelper.FindSubject(response, context.SubjectFilter))
+            .Where(subject => subject is not null)
+            .SelectMany(subject => subject!.Answers)
+            .Where(answer => ResponseFilterHelper.IsSameTitle(answer.QuestionTitle, context.QuestionTitleFilter))
+            .Where(answer => !string.IsNullOrWhiteSpace(answer.RawValue))
+            .Select(answer => answer.RawValue!.Trim());
 
         var votesCount = matchingAnswers.Count(HasTargetOption);
-        double? sharePercent = filteredRespondents.Count == 0
+        double? sharePercent = eligibleResponses.Count == 0
             ? null
-            : Math.Round((double)votesCount / filteredRespondents.Count * 100.0, 2, MidpointRounding.AwayFromZero);
+            : Math.Round((double)votesCount / eligibleResponses.Count * 100.0, 2, MidpointRounding.AwayFromZero);
 
         return new StatisticResult
         {
@@ -44,6 +51,19 @@ public class ChoiceShareCalculator : IStatisticCalculator
             ResponsesCount = votesCount,
             Value = sharePercent
         };
+    }
+
+    private static IEnumerable<StudentResponse> GetEligibleResponses(
+        IEnumerable<StudentResponse> responses,
+        StatisticFilter context)
+    {
+        var groupFiltered = ResponseFilterHelper.FilterByGroup(responses, context.GroupFilter);
+        if (string.IsNullOrWhiteSpace(context.RequiredAnswerTitle))
+            return groupFiltered;
+
+        return ResponseFilterHelper
+            .GetMatchingSubjects(groupFiltered, context)
+            .Select(entry => entry.Response);
     }
 
     private bool HasTargetOption(string rawValue)

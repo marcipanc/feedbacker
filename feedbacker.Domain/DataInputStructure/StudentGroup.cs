@@ -28,13 +28,16 @@ public readonly record struct StudentGroup
 
     private static string Normalize(string rawGroup)
     {
-        var trimmed = rawGroup.Trim();
-        var hyphenIndex = trimmed.IndexOf('-');
+        var normalized = rawGroup.Trim().ToUpperInvariant();
+        var hyphenIndex = normalized.IndexOf('-');
         if (hyphenIndex <= 0)
-            return trimmed.Replace(' ', '-');
+            return JoinWordsWithHyphen(normalized);
 
-        var prefix = trimmed[..hyphenIndex].Replace(' ', '-');
-        var suffix = trimmed[hyphenIndex..];
+        var prefix = JoinWordsWithHyphen(normalized[..hyphenIndex]);
+        var suffix = normalized[hyphenIndex..];
         return prefix + suffix;
     }
+
+    private static string JoinWordsWithHyphen(string text) =>
+        string.Join('-', text.Split(' ', StringSplitOptions.RemoveEmptyEntries));
 }
