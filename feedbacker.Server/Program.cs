@@ -1,3 +1,4 @@
+using feedbacker.Application;
 using feedbacker.Server.Middleware;
 using Serilog;
 
@@ -17,6 +18,7 @@ builder.Services.AddProblemDetails(options =>
 });
 
 builder.Services.AddControllers();
+builder.Services.AddScoped<IStatisticsProcessor, StatisticsProcessor>();
 builder.Services.AddOpenApi();
 builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
 

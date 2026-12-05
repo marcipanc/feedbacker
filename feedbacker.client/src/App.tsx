@@ -6,18 +6,47 @@ interface SelectedFiles {
     columnMapping: File | null;
 }
 
+type UploadStatus =
+    | { state: 'idle' }
+    | { state: 'sending' }
+    | { state: 'received'; fileName: string; sizeBytes: number; message: string }
+    | { state: 'failed'; message: string };
+
+function extractErrorMessage(payload: unknown, statusCode: number): string {
+    if (typeof payload === 'object' && payload !== null) {
+        const fields = payload as Record<string, unknown>;
+        if (typeof fields.detail === 'string') {
+            return fields.detail;
+        }
+        if (typeof fields.message === 'string') {
+            return fields.message;
+        }
+    }
+    return `Сервер ответил со статусом ${statusCode}`;
+}
+
+function formatFileSize(sizeBytes: number): string {
+    if (sizeBytes < 1024) {
+        return `${sizeBytes} Б`;
+    }
+    return `${(sizeBytes / 1024).toFixed(1)} КБ`;
+}
+
 function App() {
     const [files, setFiles] = useState<SelectedFiles>({
         surveyExport: null,
         columnMapping: null,
     });
+    const [uploadStatus, setUploadStatus] = useState<UploadStatus>({ state: 'idle' });
 
     const hasSurveyExport = files.surveyExport !== null;
     const canProcess = hasSurveyExport;
+    const isSending = uploadStatus.state === 'sending';
 
     function handleSurveyExportChange(event: React.ChangeEvent<HTMLInputElement>) {
         const file = event.target.files?.[0] ?? null;
         setFiles(prev => ({ ...prev, surveyExport: file }));
+        setUploadStatus({ state: 'idle' });
     }
 
     function handleColumnMappingChange(event: React.ChangeEvent<HTMLInputElement>) {
@@ -25,11 +54,49 @@ function App() {
         setFiles(prev => ({ ...prev, columnMapping: file }));
     }
 
-    function handleProcessClick() {
-        // TODO (Application/Client): отправить files.surveyExport и files.columnMapping
-        // на POST /api/reports, когда бэкенд будет готов.
-        console.log('Process clicked', files);
-        alert('Бэкенд ещё не подключён — здесь будет запуск расчёта отчёта.');
+    async function handleProcessClick() {
+        const surveyFile = files.surveyExport;
+        if (surveyFile === null) {
+            return;
+        }
+
+        setUploadStatus({ state: 'sending' });
+
+        const formData = new FormData();
+        formData.append('file', surveyFile);
+
+        try {
+            const response = await fetch('/api/reports', {
+                method: 'POST',
+                body: formData,
+            });
+
+            let payload: unknown = null;
+            try {
+                payload = await response.json();
+            } catch {
+                payload = null;
+            }
+
+            if (!response.ok) {
+                setUploadStatus({
+                    state: 'failed',
+                    message: extractErrorMessage(payload, response.status),
+                });
+                return;
+            }
+
+            const result = payload as { fileName?: string; sizeBytes?: number; message?: string };
+            setUploadStatus({
+                state: 'received',
+                fileName: result.fileName ?? surveyFile.name,
+                sizeBytes: result.sizeBytes ?? 0,
+                message: result.message ?? 'Файл принят.',
+            });
+        } catch (error) {
+            const message = error instanceof Error ? error.message : 'Неизвестная сетевая ошибка';
+            setUploadStatus({ state: 'failed', message });
+        }
     }
 
     function handleDownloadClick() {
@@ -109,25 +176,33 @@ function App() {
                     <button
                         type="button"
                         className="button button--primary"
-                        disabled={!canProcess}
+                        disabled={!canProcess || isSending}
                         onClick={handleProcessClick}
                     >
-                        Рассчитать отчёт
+                        {isSending ? 'Отправка…' : 'Рассчитать отчёт'}
                     </button>
                     <button
                         type="button"
                         className="button button--secondary"
-                        disabled={!canProcess}
+                        disabled={!canProcess || isSending}
                         onClick={handleDownloadClick}
                     >
                         Скачать .xlsx
                     </button>
+                    {uploadStatus.state !== 'idle' && (
+                        <p className="upload-status" data-state={uploadStatus.state} role="status">
+                            {uploadStatus.state === 'sending' && 'Отправка файла на сервер…'}
+                            {uploadStatus.state === 'received' &&
+                                `Флаг OK: ${uploadStatus.fileName} · ${formatFileSize(uploadStatus.sizeBytes)} · ${uploadStatus.message}`}
+                            {uploadStatus.state === 'failed' && `Ошибка: ${uploadStatus.message}`}
+                        </p>
+                    )}
                 </section>
             </main>
 
             <footer className="app-footer">
                 <p>Feedbacker — парсинг выгрузок опросов и построение отчётов.</p>
-                <p>Страница-заглушка: API пока не подключён.</p>
+                <p>Загрузка выгрузки уходит на POST /api/reports (заглушка, без расчёта).</p>
             </footer>
         </div>
     );

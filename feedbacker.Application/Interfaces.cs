@@ -17,5 +17,5 @@ public interface IStatisticsCalculator
 
 public interface IStatisticsProcessor
 {
-    Task ProcessAsync(CancellationToken ct = default);
+    Task<UploadResult> ProcessAsync(Stream fileStream, string fileName, CancellationToken ct = default);
 }
