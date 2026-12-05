@@ -19,6 +19,7 @@
   </ItemGroup>
 
   <ItemGroup>
+    <ProjectReference Include="..\feedbacker.Application\feedbacker.Application.csproj" />
     <ProjectReference Include="..\feedbacker.client\feedbacker.client.esproj">
       <ReferenceOutputAssembly>false</ReferenceOutputAssembly>
     </ProjectReference>

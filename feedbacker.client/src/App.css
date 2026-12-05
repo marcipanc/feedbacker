@@ -226,6 +226,30 @@
     color: #fff;
 }
 
+/* —— Статус отправки выгрузки —— */
+.upload-status {
+    flex-basis: 100%;
+    margin: 4px 0 0;
+    padding: 10px 14px;
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    background: var(--code-bg);
+    color: var(--text);
+    font-size: 14px;
+}
+
+.upload-status[data-state='received'] {
+    border-color: #8dacda;
+    background: #e7f1ff;
+    color: #235db1;
+}
+
+.upload-status[data-state='failed'] {
+    border-color: #e3a1a1;
+    background: #fdecec;
+    color: #b3261e;
+}
+
 /* —— Подвал —— */
 .app-footer {
     max-width: 864px;
