@@ -25,6 +25,7 @@
     <ItemGroup>
       <ProjectReference Include="..\feedbacker.Application\feedbacker.Application.csproj" />
       <ProjectReference Include="..\feedbacker.Domain\feedbacker.Domain.csproj"/>
+      <ProjectReference Include="..\feedbacker.Infrastructure\feedbacker.Infrastructure.csproj" />
     </ItemGroup>
 
 </Project>
