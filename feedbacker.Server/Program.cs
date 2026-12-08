@@ -1,5 +1,7 @@
 using feedbacker.Application;
+using feedbacker.Domain;
 using feedbacker.Server.Middleware;
+using feedbacker.Server.Reports;
 using Serilog;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -19,6 +21,8 @@ builder.Services.AddProblemDetails(options =>
 
 builder.Services.AddControllers();
 builder.Services.AddScoped<IStatisticsProcessor, StatisticsProcessor>();
+builder.Services.AddScoped<ISurveyReportBuilder, SurveyReportBuilder>();
+builder.Services.AddSingleton<IReportIoFactory, ReportIoFactory>();
 builder.Services.AddOpenApi();
 builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
 

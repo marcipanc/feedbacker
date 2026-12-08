@@ -1,21 +1,23 @@
+using feedbacker.Domain;
+
 namespace feedbacker.Application;
 
 public interface IDataReader
 {
-    Task<IStatisticsData> ReadAsync(CancellationToken ct = default);
+    Task<IReadOnlyList<StudentResponse>> ReadAsync(CancellationToken ct = default);
 }
 
 public interface IDataExporter
 {
-    Task ExportAsync(IStatisticsResult calculatedData, CancellationToken ct = default);
+    Task ExportAsync(SurveyReport report, CancellationToken ct = default);
 }
 
-public interface IStatisticsCalculator
+public interface ISurveyReportBuilder
 {   
-    IStatisticsResult Calculate(IStatisticsData rawData);
+    SurveyReport Build(IReadOnlyList<StudentResponse> responses);
 }
 
 public interface IStatisticsProcessor
 {
-    Task<UploadResult> ProcessAsync(Stream fileStream, string fileName, CancellationToken ct = default);
+    Task<UploadResult> ProcessAsync(IDataReader reader, IDataExporter exporter, CancellationToken ct = default);
 }
