@@ -1,13 +1,13 @@
 namespace feedbacker.Application;
 
 public class StatisticsProcessor(
-    IStatisticsCalculator statisticsCalculator
+    ISurveyReportBuilder surveyReportBuilder
 ) : IStatisticsProcessor
 {
     public async Task<UploadResult> ProcessAsync(IDataReader reader, IDataExporter exporter, CancellationToken ct = default)
     {
         var rawData = await reader.ReadAsync(ct);
-        var result = statisticsCalculator.Calculate(rawData);
+        var result = surveyReportBuilder.Build(rawData);
         await exporter.ExportAsync(result, ct);
 
         return new UploadResult("", 5, "");

@@ -5,7 +5,7 @@ namespace feedbacker.Infrastructure;
 
 public class XlsxDataExporter(Stream stream) : IDataExporter
 {
-    public Task ExportAsync(StatisticResult calculatedData, CancellationToken ct = default)
+    public Task ExportAsync(SurveyReport report, CancellationToken ct = default)
     {
         throw new NotImplementedException();
     }

@@ -5,7 +5,7 @@ namespace feedbacker.Infrastructure;
 
 public class XlsxDataReader(Stream stream) : IDataReader
 {
-    public Task<StudentResponse> ReadAsync(CancellationToken ct = default)
+    public Task<IReadOnlyList<StudentResponse>> ReadAsync(CancellationToken ct = default)
     {
         throw new NotImplementedException();
     }

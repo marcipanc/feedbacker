@@ -9,14 +9,14 @@ public class StatisticsProcessorTests
     [Test]
     public async Task ProcessAsync_ReadsCalculatesExports()
     {
-        var rawData = A.Fake<StudentResponse>();
-        var result = A.Fake<StatisticResult>();
+        var rawData = A.Fake<IReadOnlyList<StudentResponse>>();
+        var result = A.Fake<SurveyReport>();
 
         var reader = A.Fake<IDataReader>();
         A.CallTo(() => reader.ReadAsync(A<CancellationToken>._)).Returns(rawData);
 
-        var calculator = A.Fake<IStatisticsCalculator>();
-        A.CallTo(() => calculator.Calculate(rawData)).Returns(result);
+        var calculator = A.Fake<ISurveyReportBuilder>();
+        A.CallTo(() => calculator.Build(rawData)).Returns(result);
 
         var exporter = A.Fake<IDataExporter>();
 
@@ -26,7 +26,7 @@ public class StatisticsProcessorTests
 
         A.CallTo(() => reader.ReadAsync(CancellationToken.None))
             .MustHaveHappenedOnceExactly()
-            .Then(A.CallTo(() => calculator.Calculate(rawData))
+            .Then(A.CallTo(() => calculator.Build(rawData))
                 .MustHaveHappenedOnceExactly())
             .Then(A.CallTo(() => exporter.ExportAsync(result, CancellationToken.None))
                 .MustHaveHappenedOnceExactly());
@@ -47,7 +47,7 @@ public class StatisticsProcessorTests
         A.CallTo(() => reader.ReadAsync(A<CancellationToken>._))
             .ThrowsAsync(expected); 
 
-        var calculator = A.Fake<IStatisticsCalculator>();
+        var calculator = A.Fake<ISurveyReportBuilder>();
         var exporter = A.Fake<IDataExporter>();
         var processor = new StatisticsProcessor(calculator); 
         
@@ -61,13 +61,13 @@ public class StatisticsProcessorTests
     [TestCaseSource(nameof(Exceptions))]    
     public void ProcessAsync_WhenCalculatorThrowsException_PropagatesException(Exception expected)
     {
-        var rawData = A.Fake<StudentResponse>();
+        var rawData = A.Fake<IReadOnlyList<StudentResponse>>();
         var reader = A.Fake<IDataReader>();
         A.CallTo(() => reader.ReadAsync(A<CancellationToken>._))
             .Returns(rawData);
         
-        var calculator = A.Fake<IStatisticsCalculator>();
-        A.CallTo(() => calculator.Calculate(rawData))
+        var calculator = A.Fake<ISurveyReportBuilder>();
+        A.CallTo(() => calculator.Build(rawData))
             .Throws(expected); 
         
         var exporter = A.Fake<IDataExporter>();
@@ -83,14 +83,14 @@ public class StatisticsProcessorTests
     [TestCaseSource(nameof(Exceptions))]
     public void ProcessAsync_WhenExporterThrowsException_PropagatesException(Exception expected)
     {
-        var rawData = A.Fake<StudentResponse>();
+        var rawData = A.Fake<IReadOnlyList<StudentResponse>>();
         var reader = A.Fake<IDataReader>();
         A.CallTo(() => reader.ReadAsync(A<CancellationToken>._))
             .Returns(rawData);
         
-        var result = A.Fake<StatisticResult>();
-        var calculator = A.Fake<IStatisticsCalculator>();
-        A.CallTo(() => calculator.Calculate(rawData))
+        var result = A.Fake<SurveyReport>();
+        var calculator = A.Fake<ISurveyReportBuilder>();
+        A.CallTo(() => calculator.Build(rawData))
             .Returns(result);
         
         var exporter = A.Fake<IDataExporter>();
