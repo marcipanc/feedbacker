@@ -20,7 +20,7 @@ public class StatisticsProcessorTests
 
         var exporter = A.Fake<IDataExporter>();
 
-        var processor = new StatisticsProcessor(calculator, reader, exporter);
+        var processor = new StatisticsProcessor(calculator);
 
         await processor.ProcessAsync(reader, exporter, CancellationToken.None);
 
@@ -49,7 +49,7 @@ public class StatisticsProcessorTests
 
         var calculator = A.Fake<IStatisticsCalculator>();
         var exporter = A.Fake<IDataExporter>();
-        var processor = new StatisticsProcessor(calculator, reader, exporter); 
+        var processor = new StatisticsProcessor(calculator); 
         
         var ex = Assert.ThrowsAsync(Is.TypeOf(expected.GetType()), async () => 
             await processor.ProcessAsync(reader, exporter, CancellationToken.None));
@@ -71,7 +71,7 @@ public class StatisticsProcessorTests
             .Throws(expected); 
         
         var exporter = A.Fake<IDataExporter>();
-        var processor = new StatisticsProcessor(calculator, reader, exporter); 
+        var processor = new StatisticsProcessor(calculator); 
         
         var ex = Assert.ThrowsAsync(Is.TypeOf(expected.GetType()), async () => 
             await processor.ProcessAsync(reader, exporter, CancellationToken.None));
@@ -97,7 +97,7 @@ public class StatisticsProcessorTests
         A.CallTo(() => exporter.ExportAsync(result, CancellationToken.None))
             .ThrowsAsync(expected);
         
-        var processor = new StatisticsProcessor(calculator, reader, exporter); 
+        var processor = new StatisticsProcessor(calculator); 
         
         var ex = Assert.ThrowsAsync(Is.TypeOf(expected.GetType()), async () => 
             await processor.ProcessAsync(reader, exporter, CancellationToken.None));

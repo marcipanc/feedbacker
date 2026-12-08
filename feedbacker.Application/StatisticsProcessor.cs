@@ -1,9 +1,7 @@
 namespace feedbacker.Application;
 
 public class StatisticsProcessor(
-    IStatisticsCalculator statisticsCalculator,
-    IDataReader reader,
-    IDataExporter exporter
+    IStatisticsCalculator statisticsCalculator
 ) : IStatisticsProcessor
 {
     public async Task<UploadResult> ProcessAsync(IDataReader reader, IDataExporter exporter, CancellationToken ct = default)
