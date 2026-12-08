@@ -4,17 +4,17 @@ namespace feedbacker.Application;
 
 public interface IDataReader
 {
-    Task<StudentResponse> ReadAsync(CancellationToken ct = default);
+    Task<IReadOnlyList<StudentResponse>> ReadAsync(CancellationToken ct = default);
 }
 
 public interface IDataExporter
 {
-    Task ExportAsync(StatisticResult calculatedData, CancellationToken ct = default);
+    Task ExportAsync(SurveyReport report, CancellationToken ct = default);
 }
 
-public interface IStatisticsCalculator
+public interface ISurveyReportBuilder
 {   
-    StatisticResult Calculate(StudentResponse rawData);
+    SurveyReport Build(IReadOnlyList<StudentResponse> responses);
 }
 
 public interface IStatisticsProcessor
