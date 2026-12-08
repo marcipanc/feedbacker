@@ -1,3 +1,4 @@
+using feedbacker.Server.Reports;
 using Microsoft.AspNetCore.Diagnostics;
 using Microsoft.AspNetCore.Mvc;
 
@@ -40,6 +41,7 @@ public class GlobalExceptionHandler(
         ArgumentException or BadHttpRequestException => (StatusCodes.Status400BadRequest, "Bad Request"),
         KeyNotFoundException => (StatusCodes.Status404NotFound, "Not Found"),
         InvalidOperationException => (StatusCodes.Status409Conflict, "Conflict"),
+        UnsupportedFileFormatException => (StatusCodes.Status400BadRequest, "Unsupported file format"),
         _ => (StatusCodes.Status500InternalServerError, "Internal Server Error")
     };
 
@@ -63,8 +65,9 @@ public class GlobalExceptionHandler(
         var env = context.RequestServices.GetRequiredService<IHostEnvironment>();
         if (env.IsDevelopment())
             return exception.Message;
-        return exception is ArgumentException or KeyNotFoundException or InvalidOperationException 
-            ? exception.Message 
+        return exception is ArgumentException or KeyNotFoundException
+            or InvalidOperationException or UnsupportedFileFormatException
+            ? exception.Message
             : null;
     }
 }

@@ -8,24 +8,30 @@ public class UnsupportedFileFormatException(string filename)
 
 public class ReportIoFactory : IReportIoFactory
 {
-    public bool CanHandle(string fileName)
-    {
-        throw new NotImplementedException();
-    }
+    private const string Xlsx = ".xlsx";
 
     public IDataReader CreateReader(string fileName, Stream input)
     {
-        var extension = Path.GetExtension(fileName).ToLowerInvariant();
+        var extension = GetExtension(fileName);
 
         return extension switch
         {
-            ".xlsx" => new XlsxDataReader(input),
+            Xlsx => new XlsxDataReader(input),
             _ => throw new UnsupportedFileFormatException(fileName),
         };    
     }
 
     public IDataExporter CreateExporter(string fileName, Stream output)
     {
-        throw new NotImplementedException();
+        var extension = GetExtension(fileName);
+
+        return extension switch
+        {
+            Xlsx => new XlsxDataExporter(output),
+            _ => throw new UnsupportedFileFormatException(fileName),
+        };    
     }
+    
+    private static string GetExtension(string fileName) =>
+        Path.GetExtension(fileName).ToLowerInvariant();    
 }
