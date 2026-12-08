@@ -23,6 +23,7 @@
     <ProjectReference Include="..\feedbacker.client\feedbacker.client.esproj">
       <ReferenceOutputAssembly>false</ReferenceOutputAssembly>
     </ProjectReference>
+    <ProjectReference Include="..\feedbacker.Infrastructure\feedbacker.Infrastructure.csproj" />
   </ItemGroup>
 
 </Project>
