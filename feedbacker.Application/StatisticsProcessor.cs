@@ -1,41 +1,17 @@
 namespace feedbacker.Application;
 
-public class StatisticsProcessor : IStatisticsProcessor
+public class StatisticsProcessor(
+    IStatisticsCalculator statisticsCalculator,
+    IDataReader reader,
+    IDataExporter exporter
+) : IStatisticsProcessor
 {
-    private static readonly string[] SupportedExtensions = [".csv", ".xlsx"];
-
-    public async Task<UploadResult> ProcessAsync(Stream fileStream, string fileName, CancellationToken ct = default)
+    public async Task<UploadResult> ProcessAsync(IDataReader reader, IDataExporter exporter, CancellationToken ct = default)
     {
-        ArgumentNullException.ThrowIfNull(fileStream);
-        ArgumentException.ThrowIfNullOrWhiteSpace(fileName);
+        var rawData = await reader.ReadAsync(ct);
+        var result = statisticsCalculator.Calculate(rawData);
+        await exporter.ExportAsync(result, ct);
 
-        var extension = Path.GetExtension(fileName);
-        if (!SupportedExtensions.Contains(extension, StringComparer.OrdinalIgnoreCase))
-        {
-            throw new ArgumentException(
-                $"Unsupported file type '{extension}'. Expected .csv or .xlsx.",
-                nameof(fileName));
-        }
-
-        var sizeBytes = await ReadSizeAsync(fileStream, ct);
-        if (sizeBytes == 0)
-        {
-            throw new ArgumentException("File is empty.", nameof(fileStream));
-        }
-
-        return new UploadResult(fileName, sizeBytes, "File passed through the Application stub pipeline.");
-    }
-
-    private static async Task<long> ReadSizeAsync(Stream fileStream, CancellationToken ct)
-    {
-        var buffer = new byte[81920];
-        long sizeBytes = 0;
-        int bytesRead;
-        while ((bytesRead = await fileStream.ReadAsync(buffer, ct)) > 0)
-        {
-            sizeBytes += bytesRead;
-        }
-
-        return sizeBytes;
+        return new UploadResult("", 5, "");
     }
 }
