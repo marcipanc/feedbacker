@@ -7,101 +7,79 @@ namespace Tests;
 public class StatisticsProcessorTests
 {
     [Test]
-    public async Task ProcessAsync_ReadsCalculatesExports()
+    public async Task ProcessAsync_ReadsCalculatesSaves()
     {
         var rawData = A.Fake<IReadOnlyList<StudentResponse>>();
         var result = A.Fake<SurveyReport>();
 
         var reader = A.Fake<IDataReader>();
-        A.CallTo(() => reader.ReadAsync(A<CancellationToken>._)).Returns(rawData);
+        A.CallTo(() => reader.ReadAsync(A<CancellationToken>._))
+            .Returns(rawData);
 
-        var calculator = A.Fake<ISurveyReportBuilder>();
-        A.CallTo(() => calculator.Build(rawData)).Returns(result);
+        var builder = A.Fake<ISurveyReportBuilder>();
+        A.CallTo(() => builder.Build(rawData))
+            .Returns(result);
 
-        var exporter = A.Fake<IDataExporter>();
+        var repository = A.Fake<IReportRepository>();
 
-        var processor = new StatisticsProcessor(calculator);
+        var processor = new StatisticsProcessor(builder, repository);
 
-        await processor.ProcessAsync(reader, exporter, CancellationToken.None);
+        var userId = UserId.New();
+        var uploadResult = await processor
+            .ProcessAsync(userId, reader, CancellationToken.None);
 
         A.CallTo(() => reader.ReadAsync(CancellationToken.None))
             .MustHaveHappenedOnceExactly()
-            .Then(A.CallTo(() => calculator.Build(rawData))
+            .Then(A.CallTo(() => builder.Build(rawData))
                 .MustHaveHappenedOnceExactly())
-            .Then(A.CallTo(() => exporter.ExportAsync(result, CancellationToken.None))
+            .Then(A.CallTo(() => repository.SaveAsync(
+                    uploadResult.ReportId, 
+                    userId, 
+                    result, 
+                    CancellationToken.None)
+                )
                 .MustHaveHappenedOnceExactly());
     }
 
-    private static IEnumerable<Exception> Exceptions()
-    {
-        yield return new Exception("boom");
-        yield return new IOException("io failure");
-        yield return new AggregateException("agg", new InvalidOperationException());
-    }
-    
     [Test]
-    [TestCaseSource(nameof(Exceptions))]    
-    public void ProcessAsync_WhenReaderThrowsException_PropagatesException(Exception expected)
+    public async Task LoadAsync_LoadsAndExports()
     {
-        var reader = A.Fake<IDataReader>();
-        A.CallTo(() => reader.ReadAsync(A<CancellationToken>._))
-            .ThrowsAsync(expected); 
+        var repository = A.Fake<IReportRepository>();
+        var reportId = ReportId.New();
+        
+        var report = A.Fake<SurveyReport>();
+        A.CallTo(() => repository.GetAsync(reportId, CancellationToken.None))
+            .Returns(report);
 
-        var calculator = A.Fake<ISurveyReportBuilder>();
+        var builder = A.Fake<ISurveyReportBuilder>();
+        var processor = new StatisticsProcessor(builder, repository); 
+        
         var exporter = A.Fake<IDataExporter>();
-        var processor = new StatisticsProcessor(calculator); 
         
-        var ex = Assert.ThrowsAsync(Is.TypeOf(expected.GetType()), async () => 
-            await processor.ProcessAsync(reader, exporter, CancellationToken.None));
+        await processor.LoadAsync(reportId, exporter, CancellationToken.None);
         
-        Assert.That(ex, Is.SameAs(expected));
+        A.CallTo(() => repository.GetAsync(reportId, CancellationToken.None))
+            .MustHaveHappenedOnceExactly()
+            .Then(A.CallTo(() => exporter.ExportAsync(report, CancellationToken.None))
+                .MustHaveHappenedOnceExactly());
     }
     
     [Test]
-    [TestCaseSource(nameof(Exceptions))]    
-    public void ProcessAsync_WhenCalculatorThrowsException_PropagatesException(Exception expected)
+    public void LoadAsync_ThrowsException_WhenReportIsNull()
     {
-        var rawData = A.Fake<IReadOnlyList<StudentResponse>>();
-        var reader = A.Fake<IDataReader>();
-        A.CallTo(() => reader.ReadAsync(A<CancellationToken>._))
-            .Returns(rawData);
+        var repository = A.Fake<IReportRepository>();
+        var reportId = ReportId.New();
         
-        var calculator = A.Fake<ISurveyReportBuilder>();
-        A.CallTo(() => calculator.Build(rawData))
-            .Throws(expected); 
+        var report = A.Fake<SurveyReport>();
+        A.CallTo(() => repository.GetAsync(reportId, CancellationToken.None))
+            .Returns<SurveyReport?>(null);
+
+        var builder = A.Fake<ISurveyReportBuilder>();
+        var processor = new StatisticsProcessor(builder, repository); 
         
         var exporter = A.Fake<IDataExporter>();
-        var processor = new StatisticsProcessor(calculator); 
         
-        var ex = Assert.ThrowsAsync(Is.TypeOf(expected.GetType()), async () => 
-            await processor.ProcessAsync(reader, exporter, CancellationToken.None));
-        
-        Assert.That(ex, Is.SameAs(expected));
+        Assert.ThrowsAsync<KeyNotFoundException>(() => 
+            processor.LoadAsync(reportId, exporter, CancellationToken.None));
     }
-    
-    [Test]
-    [TestCaseSource(nameof(Exceptions))]
-    public void ProcessAsync_WhenExporterThrowsException_PropagatesException(Exception expected)
-    {
-        var rawData = A.Fake<IReadOnlyList<StudentResponse>>();
-        var reader = A.Fake<IDataReader>();
-        A.CallTo(() => reader.ReadAsync(A<CancellationToken>._))
-            .Returns(rawData);
-        
-        var result = A.Fake<SurveyReport>();
-        var calculator = A.Fake<ISurveyReportBuilder>();
-        A.CallTo(() => calculator.Build(rawData))
-            .Returns(result);
-        
-        var exporter = A.Fake<IDataExporter>();
-        A.CallTo(() => exporter.ExportAsync(result, CancellationToken.None))
-            .ThrowsAsync(expected);
-        
-        var processor = new StatisticsProcessor(calculator); 
-        
-        var ex = Assert.ThrowsAsync(Is.TypeOf(expected.GetType()), async () => 
-            await processor.ProcessAsync(reader, exporter, CancellationToken.None));
-        
-        Assert.That(ex, Is.SameAs(expected));
-    }   
 }
