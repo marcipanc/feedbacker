@@ -8,7 +8,7 @@ public interface ILiteDbContext
     public LiteDatabase Database { get; }
 }
     
-public class LiteDbContext : ILiteDbContext
+public class LiteDbContext : ILiteDbContext, IDisposable
 {
     public LiteDatabase Database { get; }
 
@@ -22,4 +22,7 @@ public class LiteDbContext : ILiteDbContext
 
         Database = new LiteDatabase(dbPath);
     }
+
+    public void Dispose()
+        => Database.Dispose();
 }
