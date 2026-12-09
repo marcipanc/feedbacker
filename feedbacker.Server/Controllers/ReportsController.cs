@@ -23,7 +23,7 @@ public class ReportsController(
             return BadRequest(new { message = "File is empty or missing." });
         }
 
-        var userId = Guid.Empty;
+        var userId = UserId.Empty(); // Пока что пустой айдишник
 
         await using var input = file.OpenReadStream();
         var reader = ioFactory.CreateReader(file.FileName, input);
@@ -43,7 +43,7 @@ public class ReportsController(
 
         var exporter = ioFactory.CreateExporter(fileName, output);
 
-        await statisticsProcessor.LoadAsync(reportId, exporter, cancellationToken);
+        await statisticsProcessor.LoadAsync(new ReportId(reportId), exporter, cancellationToken);
 
         output.Position = 0;
         
