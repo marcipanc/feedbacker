@@ -1,3 +1,3 @@
 namespace feedbacker.Application;
-// Нужно для процесса передачи файлав от фронта на бэк, пока так, дальше можно переделать под нужды (D2Roman)
-public sealed record UploadResult(string FileName, long SizeBytes, string Message);
+public record UploadResult(ReportId ReportId, long ProcessedRows, string Status);
+public record LoadResult(ReportId ReportId, long ProcessedRows, string Status);

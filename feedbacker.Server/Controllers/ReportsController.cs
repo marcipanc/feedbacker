@@ -14,34 +14,41 @@ public class ReportsController(
     private const string XlsxContentType =
         "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
 
-    // Заглушка: принимает multipart/form-data, прогоняет поток через Application и отдаёт флаг.
-    // Когда появятся парсер/форматер в Infrastructure, этот контроллер заменит полноценный API. 
     [HttpPost]
     [RequestSizeLimit(20 * 1024 * 1024)]
-    public async Task<IActionResult> Create(IFormFile file, CancellationToken cancellationToken)
+    public async Task<ActionResult<UploadResult>> Upload(IFormFile file, CancellationToken cancellationToken)
     {
         if (file is null || file.Length == 0)
         {
             return BadRequest(new { message = "File is empty or missing." });
         }
 
+        var userId = UserId.Empty(); // Пока что пустой айдишник
+
         await using var input = file.OpenReadStream();
-
-        var output = new MemoryStream();
-
         var reader = ioFactory.CreateReader(file.FileName, input);
-        var exporter = ioFactory.CreateExporter(file.FileName, output);
 
-        await statisticsProcessor.ProcessAsync(reader, exporter, cancellationToken);
+        var result = await statisticsProcessor.ProcessAsync(userId, reader, cancellationToken);
 
-        logger.LogInformation(
-            "Stub pipeline for {FileName}: {InputSize} bytes -> {OutputSize} bytes",
-            file.FileName,
-            file.Length,
-            output.Length);
+        logger.LogInformation("Processed {FileName} ({Size} bytes)", file.FileName, file.Length);
+
+        return Ok(result);
+    }
+
+    [HttpGet("{reportId:guid}/export")]
+    public async Task<IActionResult> Export(Guid reportId, CancellationToken cancellationToken)
+    {
+        var output = new MemoryStream();
+        var fileName = $"report-{reportId}-statistics.xlsx";
+
+        var exporter = ioFactory.CreateExporter(fileName, output);
+
+        await statisticsProcessor.LoadAsync(new ReportId(reportId), exporter, cancellationToken);
 
         output.Position = 0;
-        var outputName = $"{Path.GetFileNameWithoutExtension(file.FileName)}-statistics.xlsx";
-        return File(output, XlsxContentType, outputName);
+        
+        logger.LogInformation("Exported {FileName} ({Size} bytes)", fileName, output.Length);
+        
+        return File(output, XlsxContentType, fileName);
     }
 }
