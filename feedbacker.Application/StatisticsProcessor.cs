@@ -12,7 +12,7 @@ public class StatisticsProcessor(
         var result = surveyReportBuilder.Build(rawData);
         await repository.SaveAsync(reportId, userId, result,  ct);
 
-        return new UploadResult(reportId, result.ProcessedRows, "Success"); // Пока не оч информативно, но можно вытащить reportId
+        return new UploadResult(reportId.Value, result.ProcessedRows, "Success"); // Пока не оч информативно, но можно вытащить reportId
     }
 
     public async Task<LoadResult> LoadAsync(ReportId reportId, IDataExporter exporter, CancellationToken ct = default)
@@ -23,6 +23,6 @@ public class StatisticsProcessor(
             
         await exporter.ExportAsync(report, ct);
         
-        return new LoadResult(reportId, report.ProcessedRows, "Success"); // Надо подумать, что нужно вытаскивать после загрузки
+        return new LoadResult(reportId.Value, report.ProcessedRows, "Success"); // Надо подумать, что нужно вытаскивать после загрузки
     }
 }
