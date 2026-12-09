@@ -1,9 +1,7 @@
 using feedbacker.Application;
-using feedbacker.Infrastructure;
 using feedbacker.Infrastructure.Repository;
 using feedbacker.Server.Middleware;
 using feedbacker.Server.Reports;
-using LiteDB;
 using Serilog;
 
 var builder = WebApplication.CreateBuilder(args);
