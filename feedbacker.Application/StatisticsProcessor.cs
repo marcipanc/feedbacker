@@ -1,15 +1,23 @@
 namespace feedbacker.Application;
 
 public class StatisticsProcessor(
-    ISurveyReportBuilder surveyReportBuilder
+    ISurveyReportBuilder surveyReportBuilder,
+    IReportRepository repository
 ) : IStatisticsProcessor
 {
-    public async Task<UploadResult> ProcessAsync(IDataReader reader, IDataExporter exporter, CancellationToken ct = default)
+    public async Task<UploadResult> ProcessAsync(Guid userId, IDataReader reader, CancellationToken ct = default)
     {
+        var reportId = Guid.NewGuid();
         var rawData = await reader.ReadAsync(ct);
         var result = surveyReportBuilder.Build(rawData);
-        await exporter.ExportAsync(result, ct);
+        await repository.SaveAsync(reportId, userId, result,  ct);
 
         return new UploadResult("", 5, "");
+    }
+
+    public async Task LoadAsync(Guid reportId, IDataExporter exporter, CancellationToken ct = default)
+    {
+        var report = await repository.GetAsync(reportId, ct);
+        await exporter.ExportAsync(report, ct);
     }
 }

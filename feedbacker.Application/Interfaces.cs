@@ -19,11 +19,12 @@ public interface ISurveyReportBuilder
 
 public interface IStatisticsProcessor
 {
-    Task<UploadResult> ProcessAsync(IDataReader reader, IDataExporter exporter, CancellationToken ct = default);
+    Task<UploadResult> ProcessAsync(Guid userId, IDataReader reader, CancellationToken ct = default);
+    Task LoadAsync(Guid userId, IDataExporter exporter, CancellationToken ct = default);
 }
 
 public interface IReportRepository
 {
-    Task<Guid> SaveAsync(Guid id, SurveyReport report, CancellationToken ct = default);
-    Task<SurveyReport> LoadAsync(Guid id, CancellationToken ct = default);
+    Task<Guid> SaveAsync(Guid reportId, Guid userId, SurveyReport report, CancellationToken ct = default);
+    Task<SurveyReport> GetAsync(Guid reportId, CancellationToken ct = default);
 }
