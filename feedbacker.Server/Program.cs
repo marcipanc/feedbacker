@@ -21,12 +21,13 @@ builder.Services.AddProblemDetails(options =>
 });
 
 builder.Services.AddControllers();
-builder.Services.AddScoped<IStatisticsProcessor, StatisticsProcessor>();
-builder.Services.AddScoped<ISurveyReportBuilder, SurveyReportBuilder>();
+
 
 builder.Services.AddSingleton<IReportIoFactory, ReportIoFactory>();
 
-builder.Services.AddInfrastructure(builder.Environment);
+builder.Services
+    .AddApplication()
+    .AddInfrastructure(builder.Environment);
 
 builder.Services.AddOpenApi();
 builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
