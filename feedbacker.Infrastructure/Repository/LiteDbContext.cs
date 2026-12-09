@@ -14,6 +14,12 @@ public class LiteDbContext : ILiteDbContext
 
     public LiteDbContext(IOptions<LiteDbOptions> options)
     {
-        Database = new LiteDatabase(options.Value.DatabaseLocation);
+        var dbPath = options.Value.DatabaseLocation;
+
+        var directory = Path.GetDirectoryName(Path.GetFullPath(dbPath));
+        if (!string.IsNullOrWhiteSpace(directory))
+            Directory.CreateDirectory(directory);
+
+        Database = new LiteDatabase(dbPath);
     }
 }
