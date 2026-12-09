@@ -24,6 +24,6 @@ public interface IStatisticsProcessor
 
 public interface IReportRepository
 {
-    Task SaveAsync(Guid id, SurveyReport report, CancellationToken ct = default);
+    Task<Guid> SaveAsync(Guid id, SurveyReport report, CancellationToken ct = default);
     Task<SurveyReport> LoadAsync(Guid id, CancellationToken ct = default);
 }

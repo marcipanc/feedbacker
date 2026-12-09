@@ -1,16 +1,25 @@
 using feedbacker.Application;
+using LiteDB;
 
 namespace feedbacker.Infrastructure;
 
-public class ReportRepository : IReportRepository
+internal class StoredReport
 {
-    public Task SaveAsync(Guid id, SurveyReport report, CancellationToken ct = default)
+    public Guid Id { get; set; }
+    public DateTime CreatedAt { get; set; }
+    public required SurveyReport Report { get; set; }   
+}
+
+public class ReportRepository(ILiteDatabase db) : IReportRepository
+{
+    private ILiteCollection<StoredReport> Reports => db.GetCollection<StoredReport>("reports"); 
+    
+    public Task<Guid> SaveAsync(Guid id, SurveyReport report, CancellationToken ct = default)
     {
-        throw new NotImplementedException();
+        Reports.Insert(id, new StoredReport { Id = id, CreatedAt = DateTime.UtcNow, Report = report });
+        return Task.FromResult(id);
     }
 
     public Task<SurveyReport> LoadAsync(Guid id, CancellationToken ct = default)
-    {
-        throw new NotImplementedException();
-    }
+        => Task.FromResult(Reports.FindById(id).Report);
 }
