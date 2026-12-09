@@ -1,6 +1,6 @@
 using feedbacker.Application;
-using feedbacker.Domain;
 using feedbacker.Infrastructure;
+using feedbacker.Infrastructure.Repository;
 using feedbacker.Server.Middleware;
 using feedbacker.Server.Reports;
 using LiteDB;
@@ -26,7 +26,14 @@ builder.Services.AddScoped<IStatisticsProcessor, StatisticsProcessor>();
 builder.Services.AddScoped<ISurveyReportBuilder, SurveyReportBuilder>();
 
 builder.Services.AddSingleton<IReportIoFactory, ReportIoFactory>();
-builder.Services.AddSingleton<ILiteDatabase, LiteDatabase>();
+
+builder.Services.AddOptions<LiteDbOptions>()
+    .BindConfiguration(LiteDbOptions.SectionName)
+    .Validate(o => !string.IsNullOrWhiteSpace(o.DatabaseLocation), "Not set: LiteDb:DatabasePath")
+    .ValidateOnStart();
+
+builder.Services.AddSingleton<ILiteDbContext, LiteDbContext>();
+
 builder.Services.AddSingleton<IReportRepository, ReportRepository>();
 
 builder.Services.AddOpenApi();
