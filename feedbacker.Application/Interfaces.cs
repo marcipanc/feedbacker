@@ -20,7 +20,7 @@ public interface ISurveyReportBuilder
 public interface IStatisticsProcessor
 {
     Task<UploadResult> ProcessAsync(Guid userId, IDataReader reader, CancellationToken ct = default);
-    Task LoadAsync(Guid userId, IDataExporter exporter, CancellationToken ct = default);
+    Task<LoadResult> LoadAsync(Guid userId, IDataExporter exporter, CancellationToken ct = default);
 }
 
 public interface IReportRepository

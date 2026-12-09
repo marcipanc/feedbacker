@@ -12,12 +12,14 @@ public class StatisticsProcessor(
         var result = surveyReportBuilder.Build(rawData);
         await repository.SaveAsync(reportId, userId, result,  ct);
 
-        return new UploadResult("", 5, "");
+        return new UploadResult(reportId, result.ProcessedRows, "Success"); // Пока не оч информативно, но можно вытащить reportId
     }
 
-    public async Task LoadAsync(Guid reportId, IDataExporter exporter, CancellationToken ct = default)
+    public async Task<LoadResult> LoadAsync(Guid reportId, IDataExporter exporter, CancellationToken ct = default)
     {
         var report = await repository.GetAsync(reportId, ct);
         await exporter.ExportAsync(report, ct);
+        
+        return new LoadResult(reportId, report.ProcessedRows, "Success"); // Надо подумать, что нужно вытаскивать после загрузки
     }
 }

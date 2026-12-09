@@ -5,6 +5,7 @@ namespace feedbacker.Infrastructure.Repository;
 
 internal class StoredReport
 {
+    public Guid Id { get; set; }
     public Guid UserId { get; set; }
     public DateTime CreatedAt { get; set; }
     public required SurveyReport Report { get; set; }   
@@ -16,7 +17,8 @@ public class ReportRepository(ILiteDbContext context) : IReportRepository
     
     public Task<Guid> SaveAsync(Guid reportId, Guid userId, SurveyReport report, CancellationToken ct = default)
     {
-        Reports.Insert(reportId, new StoredReport { UserId = userId, CreatedAt = DateTime.UtcNow, Report = report });
+        Reports.Insert(reportId, new StoredReport { Id = reportId, UserId = userId, 
+                                                        CreatedAt = DateTime.UtcNow, Report = report });
         return Task.FromResult(reportId);
     }
 
