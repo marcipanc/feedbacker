@@ -7,6 +7,10 @@ yarn-error.log*
 pnpm-debug.log*
 lerna-debug.log*
 
+# Database
+*.db
+App_Data/
+
 # Build & Dependencies
 build/
 node_modules/
