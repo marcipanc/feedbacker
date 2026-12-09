@@ -21,3 +21,9 @@ public interface IStatisticsProcessor
 {
     Task<UploadResult> ProcessAsync(IDataReader reader, IDataExporter exporter, CancellationToken ct = default);
 }
+
+public interface IReportRepository
+{
+    Task SaveAsync(SurveyReport report, CancellationToken ct = default);
+    Task<SurveyReport> LoadAsync(CancellationToken ct = default);
+}
