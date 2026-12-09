@@ -27,7 +27,7 @@ builder.Services.AddSingleton<IReportIoFactory, ReportIoFactory>();
 
 builder.Services.AddOptions<LiteDbOptions>()
     .BindConfiguration(LiteDbOptions.SectionName)
-    .Validate(o => !string.IsNullOrWhiteSpace(o.DatabaseLocation), "Not set: LiteDb:DatabasePath")
+    .Validate(o => !string.IsNullOrWhiteSpace(o.DatabaseLocation), "Not set: LiteDb:DatabaseLocation")
     .ValidateOnStart();
 
 builder.Services.AddSingleton<ILiteDbContext, LiteDbContext>();
