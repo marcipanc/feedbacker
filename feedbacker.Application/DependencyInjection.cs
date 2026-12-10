@@ -8,6 +8,7 @@ public static class DependencyInjection
     {
         services.AddScoped<IStatisticsProcessor, StatisticsProcessor>();
         services.AddScoped<ISurveyReportBuilder, SurveyReportBuilder>();
-        return services; 
+        services.AddScoped<IAuthService, AuthService>();
+        return services;
     }
 }

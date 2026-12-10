@@ -28,3 +28,16 @@ public interface IReportRepository
     Task<ReportId> SaveAsync(ReportId reportId, UserId userId, SurveyReport report, CancellationToken ct = default);
     Task<SurveyReport?> GetAsync(ReportId reportId, CancellationToken ct = default);
 }
+
+public interface IAuthService
+{
+    Task<UserAccount> RegisterAsync(string username, string password, CancellationToken ct = default);
+    Task<UserAccount?> LoginAsync(string username, string password, CancellationToken ct = default);
+}
+
+public interface IUserRepository
+{
+    Task<UserAccount?> GetByUsernameAsync(string username, CancellationToken ct = default);
+    Task<bool> ExistsAsync(UserId userId, CancellationToken ct = default);
+    Task AddAsync(UserAccount user, CancellationToken ct = default);
+}
