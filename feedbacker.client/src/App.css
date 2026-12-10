@@ -284,3 +284,81 @@
         text-align: center;
     }
 }
+
+/* —— Шапка: пользователь —— */
+.app-header__user {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    font-size: 14px;
+}
+
+.app-header__username {
+    color: var(--text-h);
+    font-weight: 600;
+    max-width: 180px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.link-button {
+    font: inherit;
+    font-size: 14px;
+    color: #666;
+    background: none;
+    border: none;
+    padding: 0;
+    cursor: pointer;
+}
+
+.link-button:hover {
+    color: #111;
+    text-decoration: underline;
+}
+
+/* —— Экран авторизации —— */
+.auth-panel {
+    max-width: 460px;
+}
+
+.auth-form {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    margin-top: 16px;
+}
+
+.text-field {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.text-field__label {
+    font-weight: 600;
+    font-size: 15px;
+    color: var(--text-h);
+}
+
+.text-field__input {
+    font: inherit;
+    color: var(--text);
+    padding: 10px 12px;
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    background: var(--bg);
+    width: 100%;
+}
+
+.text-field__input:focus {
+    outline: none;
+    border-color: #8dacda;
+    box-shadow: 0 0 0 2px #e7f1ff;
+}
+
+.auth-switch {
+    margin-top: 16px;
+    font-size: 14px;
+    color: var(--text-muted);
+}

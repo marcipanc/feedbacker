@@ -17,6 +17,7 @@ public static class DependencyInjection
 
         services.AddSingleton<ILiteDbContext, LiteDbContext>();
         services.AddSingleton<IReportRepository, ReportRepository>();
+        services.AddSingleton<IUserRepository, UserRepository>();
         
         return services;
     }

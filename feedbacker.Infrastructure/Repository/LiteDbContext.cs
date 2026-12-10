@@ -1,3 +1,4 @@
+using System.Globalization;
 using LiteDB;
 using Microsoft.Extensions.Options;
 
@@ -7,7 +8,7 @@ public interface ILiteDbContext
 {
     public LiteDatabase Database { get; }
 }
-    
+
 public class LiteDbContext : ILiteDbContext, IDisposable
 {
     public LiteDatabase Database { get; }
@@ -20,7 +21,14 @@ public class LiteDbContext : ILiteDbContext, IDisposable
         if (!string.IsNullOrWhiteSpace(directory))
             Directory.CreateDirectory(directory);
 
-        Database = new LiteDatabase(dbPath);
+        var connectionString = new ConnectionString
+        {
+            Filename = dbPath,
+            Collation = new Collation(
+                new CultureInfo("en-US").LCID, CompareOptions.IgnoreCase),
+        };
+
+        Database = new LiteDatabase(connectionString);
     }
 
     public void Dispose()
