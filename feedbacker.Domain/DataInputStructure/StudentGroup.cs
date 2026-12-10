@@ -24,20 +24,41 @@ public readonly record struct StudentGroup
         return true;
     }
 
+    public bool MatchesFilter(string rawFilter)
+    {
+        if (string.IsNullOrWhiteSpace(rawFilter))
+            return true;
+
+        var normalizedFilter = Normalize(rawFilter);
+        return string.Equals(Value, normalizedFilter, StringComparison.OrdinalIgnoreCase)
+            || Value.StartsWith(normalizedFilter + "-", StringComparison.OrdinalIgnoreCase);
+    }
+
     public override string ToString() => Value;
 
     private static string Normalize(string rawGroup)
     {
-        var normalized = rawGroup.Trim().ToUpperInvariant();
-        var hyphenIndex = normalized.IndexOf('-');
-        if (hyphenIndex <= 0)
-            return JoinWordsWithHyphen(normalized);
+        var parts = rawGroup
+            .Trim()
+            .ToUpperInvariant()
+            .Split([' ', '-'], StringSplitOptions.RemoveEmptyEntries);
 
-        var prefix = JoinWordsWithHyphen(normalized[..hyphenIndex]);
-        var suffix = normalized[hyphenIndex..];
-        return prefix + suffix;
+        var compact = string.Join('-', parts);
+        var firstDigitIndex = FindFirstDigitIndex(compact);
+        if (firstDigitIndex > 0 && compact[firstDigitIndex - 1] != '-')
+            compact = compact.Insert(firstDigitIndex, "-");
+
+        return compact;
     }
 
-    private static string JoinWordsWithHyphen(string text) =>
-        string.Join('-', text.Split(' ', StringSplitOptions.RemoveEmptyEntries));
+    private static int FindFirstDigitIndex(string text)
+    {
+        for (var i = 0; i < text.Length; i++)
+        {
+            if (char.IsDigit(text[i]))
+                return i;
+        }
+
+        return -1;
+    }
 }
