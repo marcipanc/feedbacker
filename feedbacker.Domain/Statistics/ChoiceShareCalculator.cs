@@ -46,7 +46,7 @@ public class ChoiceShareCalculator : IStatisticCalculator
         return new StatisticResult
         {
             StatisticName = Name,
-            GroupName = context.GroupFilter,
+            GroupName = context.GetEffectiveGroupName(),
             SubjectName = context.SubjectFilter,
             ResponsesCount = votesCount,
             Value = sharePercent
@@ -57,7 +57,7 @@ public class ChoiceShareCalculator : IStatisticCalculator
         IEnumerable<StudentResponse> responses,
         StatisticFilter context)
     {
-        var groupFiltered = ResponseFilterHelper.FilterByGroup(responses, context.GroupFilter);
+        var groupFiltered = ResponseFilterHelper.FilterByGroup(responses, context);
         if (string.IsNullOrWhiteSpace(context.RequiredAnswerTitle))
             return groupFiltered;
 

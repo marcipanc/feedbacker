@@ -9,10 +9,20 @@ internal static class ResponseFilterHelper
         if (string.IsNullOrWhiteSpace(groupFilter))
             return responses;
 
-        var targetGroup = new StudentGroup(groupFilter);
+        return FilterByGroup(responses, new StatisticFilter { GroupFilter = groupFilter });
+    }
+
+    public static IEnumerable<StudentResponse> FilterByGroup(
+        IEnumerable<StudentResponse> responses,
+        StatisticFilter context)
+    {
+        var patterns = context.GetGroupPatterns();
+        if (patterns.Count == 0)
+            return responses;
+
         return responses.Where(response =>
             StudentGroup.TryParse(response.Group, out var currentGroup)
-            && currentGroup == targetGroup);
+            && patterns.Any(pattern => currentGroup.MatchesFilter(pattern)));
     }
 
     public static IEnumerable<(StudentResponse Response, SubjectData Subject)> GetMatchingSubjects(
@@ -22,7 +32,7 @@ internal static class ResponseFilterHelper
         if (string.IsNullOrWhiteSpace(context.SubjectFilter))
             throw new ArgumentException("SubjectFilter must be specified.", nameof(context));
 
-        foreach (var response in FilterByGroup(responses, context.GroupFilter))
+        foreach (var response in FilterByGroup(responses, context))
         {
             var subject = FindSubject(response, context.SubjectFilter);
             if (subject is not null && MatchesCondition(subject, context))
