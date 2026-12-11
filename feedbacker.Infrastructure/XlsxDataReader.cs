@@ -14,7 +14,7 @@ public sealed class XlsxDataReader(Stream stream) : IDataReader
     private const int QuestionRowNumber = 2;
     private const int FirstDataRowNumber = 3;
 
-    private readonly Stream inputStream = stream ?? throw new ArgumentNullException(nameof(stream));
+    private readonly Stream _inputStream = stream ?? throw new ArgumentNullException(nameof(stream));
 
     public Task<IReadOnlyList<StudentResponse>> ReadAsync(CancellationToken ct = default)
     {
@@ -27,7 +27,7 @@ public sealed class XlsxDataReader(Stream stream) : IDataReader
     {
         try
         {
-            using var ownedStream = inputStream;
+            using var ownedStream = _inputStream;
             using var workbook = new XLWorkbook(ownedStream);
             var worksheet = ResolveWorksheet(workbook);
             var columns = MapColumns(worksheet);

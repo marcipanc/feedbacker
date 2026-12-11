@@ -1,4 +1,4 @@
-﻿namespace feedbacker.Application.OutputDTO;
+﻿namespace feedbacker.Application;
 
 public sealed record SurveyReport(
     ReportInfo Info,                              
