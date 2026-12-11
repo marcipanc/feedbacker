@@ -1,108 +1,139 @@
-﻿import { useState } from 'react';
+﻿import { useState, type ChangeEvent, type FormEvent, type MouseEvent } from 'react';
 import './App.css';
+import {
+    ApiError,
+    downloadReport,
+    login,
+    register,
+    saveBlobAsFile,
+    toErrorMessage,
+    uploadReport,
+    type Session,
+} from './api';
+import { clearSession, loadSession, saveSession } from './session';
 
-interface SelectedFiles {
-    surveyExport: File | null;
-    columnMapping: File | null;
-}
+type AuthMode = 'login' | 'register';
+type AuthStatus =
+    | { state: 'idle' }
+    | { state: 'sending' }
+    | { state: 'failed'; message: string };
 
 type UploadStatus =
     | { state: 'idle' }
     | { state: 'sending' }
-    | { state: 'received'; fileName: string; sizeBytes: number; message: string }
+    | { state: 'received'; reportId: string; processedRows: number; status: string }
     | { state: 'failed'; message: string };
 
-function extractErrorMessage(payload: unknown, statusCode: number): string {
-    if (typeof payload === 'object' && payload !== null) {
-        const fields = payload as Record<string, unknown>;
-        if (typeof fields.detail === 'string') {
-            return fields.detail;
-        }
-        if (typeof fields.message === 'string') {
-            return fields.message;
-        }
-    }
-    return `Сервер ответил со статусом ${statusCode}`;
-}
-
-function formatFileSize(sizeBytes: number): string {
-    if (sizeBytes < 1024) {
-        return `${sizeBytes} Б`;
-    }
-    return `${(sizeBytes / 1024).toFixed(1)} КБ`;
-}
+type DownloadStatus =
+    | { state: 'idle' }
+    | { state: 'loading' }
+    | { state: 'failed'; message: string };
 
 function App() {
-    const [files, setFiles] = useState<SelectedFiles>({
-        surveyExport: null,
-        columnMapping: null,
-    });
+    const [session, setSession] = useState<Session | null>(loadSession);
+    const [authMode, setAuthMode] = useState<AuthMode>('login');
+    const [username, setUsername] = useState('');
+    const [password, setPassword] = useState('');
+    const [authStatus, setAuthStatus] = useState<AuthStatus>({ state: 'idle' });
+
+    const [surveyFile, setSurveyFile] = useState<File | null>(null);
     const [uploadStatus, setUploadStatus] = useState<UploadStatus>({ state: 'idle' });
+    const [downloadStatus, setDownloadStatus] = useState<DownloadStatus>({ state: 'idle' });
 
-    const hasSurveyExport = files.surveyExport !== null;
-    const canProcess = hasSurveyExport;
     const isSending = uploadStatus.state === 'sending';
+    const isDownloading = downloadStatus.state === 'loading';
+    const reportId = uploadStatus.state === 'received' ? uploadStatus.reportId : null;
+    const canProcess = surveyFile !== null && !isSending;
+    const canDownload = reportId !== null && !isSending && !isDownloading;
 
-    function handleSurveyExportChange(event: React.ChangeEvent<HTMLInputElement>) {
-        const file = event.target.files?.[0] ?? null;
-        setFiles(prev => ({ ...prev, surveyExport: file }));
+    function logout() {
+        clearSession();
+        setSession(null);
+        setAuthMode('login');
+        setAuthStatus({ state: 'idle' });
+        setUsername('');
+        setPassword('');
+        setSurveyFile(null);
         setUploadStatus({ state: 'idle' });
+        setDownloadStatus({ state: 'idle' });
     }
 
-    function handleColumnMappingChange(event: React.ChangeEvent<HTMLInputElement>) {
-        const file = event.target.files?.[0] ?? null;
-        setFiles(prev => ({ ...prev, columnMapping: file }));
+    function handleSessionFailure(error: unknown) {
+        if (error instanceof ApiError && error.status === 401) {
+            logout();
+        }
+    }
+
+    async function handleAuthSubmit(event: FormEvent<HTMLFormElement>) {
+        event.preventDefault();
+        setAuthStatus({ state: 'sending' });
+
+        try {
+            const nextSession =
+                authMode === 'login'
+                    ? await login(username, password)
+                    : await register(username, password);
+
+            saveSession(nextSession);
+            setSession(nextSession);
+            setUsername('');
+            setPassword('');
+            setAuthStatus({ state: 'idle' });
+        } catch (error) {
+            setAuthStatus({ state: 'failed', message: toErrorMessage(error) });
+        }
+    }
+
+    function switchAuthMode(event: MouseEvent<HTMLAnchorElement>, mode: AuthMode) {
+        event.preventDefault();
+        setAuthMode(mode);
+        setAuthStatus({ state: 'idle' });
+        setPassword('');
+    }
+
+    function handleSurveyExportChange(event: ChangeEvent<HTMLInputElement>) {
+        setSurveyFile(event.target.files?.[0] ?? null);
+        setUploadStatus({ state: 'idle' });
+        setDownloadStatus({ state: 'idle' });
     }
 
     async function handleProcessClick() {
-        const surveyFile = files.surveyExport;
-        if (surveyFile === null) {
+        if (surveyFile === null || session === null) {
             return;
         }
 
         setUploadStatus({ state: 'sending' });
-
-        const formData = new FormData();
-        formData.append('file', surveyFile);
+        setDownloadStatus({ state: 'idle' });
 
         try {
-            const response = await fetch('/api/reports', {
-                method: 'POST',
-                body: formData,
-            });
-
-            let payload: unknown = null;
-            try {
-                payload = await response.json();
-            } catch {
-                payload = null;
-            }
-
-            if (!response.ok) {
-                setUploadStatus({
-                    state: 'failed',
-                    message: extractErrorMessage(payload, response.status),
-                });
-                return;
-            }
-
-            const result = payload as { fileName?: string; sizeBytes?: number; message?: string };
+            const result = await uploadReport(surveyFile, session.userId);
             setUploadStatus({
                 state: 'received',
-                fileName: result.fileName ?? surveyFile.name,
-                sizeBytes: result.sizeBytes ?? 0,
-                message: result.message ?? 'Файл принят.',
+                reportId: result.reportId,
+                processedRows: result.processedRows,
+                status: result.status,
             });
         } catch (error) {
-            const message = error instanceof Error ? error.message : 'Неизвестная сетевая ошибка';
-            setUploadStatus({ state: 'failed', message });
+            handleSessionFailure(error);
+            setUploadStatus({ state: 'failed', message: toErrorMessage(error) });
         }
     }
 
-    function handleDownloadClick() {
-        // TODO (Client): скачать готовый .xlsx или открыть JSON-предпросмотр.
-        console.log('Download clicked', files);
-        alert('Здесь будет скачивание итогового отчёта .xlsx.');
+    async function handleDownloadClick() {
+        if (reportId === null || session === null) {
+            return;
+        }
+
+        setDownloadStatus({ state: 'loading' });
+
+        try {
+            const blob = await downloadReport(reportId, session.userId);
+            saveBlobAsFile(blob, `report-${reportId}-statistics.xlsx`);
+            setDownloadStatus({ state: 'idle' });
+        } catch (error) {
+            handleSessionFailure(error);
+            setDownloadStatus({ state: 'failed', message: toErrorMessage(error) });
+        }
     }
 
     return (
@@ -112,97 +143,213 @@ function App() {
                     <a className="app-header__brand" href="/">
                         Feedbacker
                     </a>
-                    <nav className="app-header__nav" aria-label="Навигация">
-                        <a href="#upload">Загрузка</a>
-                        <a href="#actions">Отчёт</a>
-                    </nav>
+                    {session !== null && (
+                        <nav className="app-header__nav" aria-label="Навигация">
+                            <a href="#upload">Загрузка</a>
+                            <a href="#actions">Отчёт</a>
+                        </nav>
+                    )}
+                    {session !== null && (
+                        <div className="app-header__user">
+                            <span className="app-header__username">{session.username}</span>
+                            <button
+                                type="button"
+                                className="link-button"
+                                onClick={logout}
+                            >
+                                Выйти
+                            </button>
+                        </div>
+                    )}
                 </div>
             </header>
 
             <main className="app-main">
-                <section className="page-intro">
-                    <h1>Отчёты по опросам обратной связи</h1>
-                    <p className="page-intro__lead">
-                        Загрузите выгрузку студенческого опроса из Google Forms —
-                        получите статистику и итоговый отчёт в .xlsx.
-                    </p>
-                </section>
-
-                <section id="upload" className="panel" aria-labelledby="upload-heading">
-                    <h2 id="upload-heading">Файлы</h2>
-                    <p className="panel__hint">Поддерживаются форматы .csv и .xlsx</p>
-
-                    <div className="file-field">
-                        <label className="file-field__label" htmlFor="survey-export">
-                            Выгрузка опроса{' '}
-                            <span className="file-field__hint">(обязательно)</span>
-                        </label>
-                        <input
-                            id="survey-export"
-                            className="file-field__input"
-                            type="file"
-                            accept=".csv,.xlsx"
-                            onChange={handleSurveyExportChange}
-                        />
-                        <p className="file-field__status" data-selected={hasSurveyExport}>
-                            {hasSurveyExport ? files.surveyExport!.name : 'Файл не выбран'}
+                {session === null ? (
+                    <section className="panel auth-panel" aria-labelledby="auth-heading">
+                        <h2 id="auth-heading">
+                            {authMode === 'login' ? 'Вход' : 'Регистрация'}
+                        </h2>
+                        <p className="panel__hint">
+                            {authMode === 'login'
+                                ? 'Войдите, чтобы загружать и скачивать отчёты.'
+                                : 'Придумайте username и пароль — сервер выдаст вам личный userId.'}
                         </p>
-                    </div>
 
-                    <div className="file-field">
-                        <label className="file-field__label" htmlFor="column-mapping">
-                            Шаблон маппинга столбцов{' '}
-                            <span className="file-field__hint">(необязательно, .json)</span>
-                        </label>
-                        <input
-                            id="column-mapping"
-                            className="file-field__input"
-                            type="file"
-                            accept=".json"
-                            onChange={handleColumnMappingChange}
-                        />
-                        <p
-                            className="file-field__status"
-                            data-selected={files.columnMapping !== null}
-                        >
-                            {files.columnMapping
-                                ? files.columnMapping.name
-                                : 'Файл не выбран'}
-                        </p>
-                    </div>
-                </section>
+                        <form className="auth-form" onSubmit={handleAuthSubmit}>
+                            <div className="text-field">
+                                <label className="text-field__label" htmlFor="auth-username">
+                                    Username
+                                </label>
+                                <input
+                                    id="auth-username"
+                                    className="text-field__input"
+                                    type="text"
+                                    value={username}
+                                    onChange={event => setUsername(event.target.value)}
+                                    autoComplete="username"
+                                    minLength={3}
+                                    maxLength={64}
+                                    required
+                                />
+                            </div>
 
-                <section id="actions" className="actions" aria-label="Действия">
-                    <button
-                        type="button"
-                        className="button button--primary"
-                        disabled={!canProcess || isSending}
-                        onClick={handleProcessClick}
-                    >
-                        {isSending ? 'Отправка…' : 'Рассчитать отчёт'}
-                    </button>
-                    <button
-                        type="button"
-                        className="button button--secondary"
-                        disabled={!canProcess || isSending}
-                        onClick={handleDownloadClick}
-                    >
-                        Скачать .xlsx
-                    </button>
-                    {uploadStatus.state !== 'idle' && (
-                        <p className="upload-status" data-state={uploadStatus.state} role="status">
-                            {uploadStatus.state === 'sending' && 'Отправка файла на сервер…'}
-                            {uploadStatus.state === 'received' &&
-                                `Флаг OK: ${uploadStatus.fileName} · ${formatFileSize(uploadStatus.sizeBytes)} · ${uploadStatus.message}`}
-                            {uploadStatus.state === 'failed' && `Ошибка: ${uploadStatus.message}`}
+                            <div className="text-field">
+                                <label className="text-field__label" htmlFor="auth-password">
+                                    Пароль
+                                </label>
+                                <input
+                                    id="auth-password"
+                                    className="text-field__input"
+                                    type="password"
+                                    value={password}
+                                    onChange={event => setPassword(event.target.value)}
+                                    autoComplete={
+                                        authMode === 'login'
+                                            ? 'current-password'
+                                            : 'new-password'
+                                    }
+                                    minLength={6}
+                                    maxLength={128}
+                                    required
+                                />
+                            </div>
+
+                            {authStatus.state === 'failed' && (
+                                <p className="upload-status" data-state="failed" role="alert">
+                                    Ошибка: {authStatus.message}
+                                </p>
+                            )}
+
+                            <div className="actions">
+                                <button
+                                    type="submit"
+                                    className="button button--primary"
+                                    disabled={authStatus.state === 'sending'}
+                                >
+                                    {authStatus.state === 'sending'
+                                        ? 'Отправка…'
+                                        : authMode === 'login'
+                                          ? 'Войти'
+                                          : 'Зарегистрироваться'}
+                                </button>
+                            </div>
+                        </form>
+
+                        <p className="auth-switch">
+                            {authMode === 'login' ? (
+                                <>
+                                    Нет аккаунта?{' '}
+                                    <a
+                                        href="#register"
+                                        onClick={event => switchAuthMode(event, 'register')}
+                                    >
+                                        Зарегистрироваться
+                                    </a>
+                                </>
+                            ) : (
+                                <>
+                                    Уже есть аккаунт?{' '}
+                                    <a
+                                        href="#login"
+                                        onClick={event => switchAuthMode(event, 'login')}
+                                    >
+                                        Войти
+                                    </a>
+                                </>
+                            )}
                         </p>
-                    )}
-                </section>
+                    </section>
+                ) : (
+                    <>
+                        <section className="page-intro">
+                            <h1>Отчёты по опросам обратной связи</h1>
+                            <p className="page-intro__lead">
+                                Загрузите выгрузку студенческого опроса из Google Forms —
+                                получите статистику и итоговый отчёт в .xlsx.
+                            </p>
+                        </section>
+
+                        <section id="upload" className="panel" aria-labelledby="upload-heading">
+                            <h2 id="upload-heading">Файлы</h2>
+                            <p className="panel__hint">Поддерживаются форматы .csv и .xlsx</p>
+
+                            <div className="file-field">
+                                <label className="file-field__label" htmlFor="survey-export">
+                                    Выгрузка опроса{' '}
+                                    <span className="file-field__hint">(обязательно)</span>
+                                </label>
+                                <input
+                                    id="survey-export"
+                                    className="file-field__input"
+                                    type="file"
+                                    accept=".csv,.xlsx"
+                                    onChange={handleSurveyExportChange}
+                                />
+                                <p
+                                    className="file-field__status"
+                                    data-selected={surveyFile !== null}
+                                >
+                                    {surveyFile !== null ? surveyFile.name : 'Файл не выбран'}
+                                </p>
+                            </div>
+                        </section>
+
+                        <section id="actions" className="actions" aria-label="Действия">
+                            <button
+                                type="button"
+                                className="button button--primary"
+                                disabled={!canProcess}
+                                onClick={handleProcessClick}
+                            >
+                                {isSending ? 'Отправка…' : 'Рассчитать отчёт'}
+                            </button>
+                            <button
+                                type="button"
+                                className="button button--secondary"
+                                disabled={!canDownload}
+                                onClick={handleDownloadClick}
+                            >
+                                {isDownloading ? 'Скачивание…' : 'Скачать .xlsx'}
+                            </button>
+
+                            {uploadStatus.state !== 'idle' && (
+                                <p
+                                    className="upload-status"
+                                    data-state={uploadStatus.state}
+                                    role="status"
+                                >
+                                    {uploadStatus.state === 'sending' &&
+                                        'Отправка файла на сервер…'}
+                                    {uploadStatus.state === 'received' &&
+                                        `Готово: обработано строк — ${uploadStatus.processedRows}` +
+                                            ` · статус: ${uploadStatus.status}` +
+                                            ` · отчёт: ${uploadStatus.reportId}`}
+                                    {uploadStatus.state === 'failed' &&
+                                        `Ошибка: ${uploadStatus.message}`}
+                                </p>
+                            )}
+
+                            {downloadStatus.state === 'failed' && (
+                                <p
+                                    className="upload-status"
+                                    data-state="failed"
+                                    role="status"
+                                >
+                                    Ошибка скачивания: {downloadStatus.message}
+                                </p>
+                            )}
+                        </section>
+                    </>
+                )}
             </main>
 
             <footer className="app-footer">
                 <p>Feedbacker — парсинг выгрузок опросов и построение отчётов.</p>
-                <p>Загрузка выгрузки уходит на POST /api/reports (заглушка, без расчёта).</p>
+                <p>
+                    Авторизация: POST /api/auth/register и /api/auth/login; загрузка
+                    отчёта: POST /api/reports; скачивание: GET /api/reports/{'{id}'}/export.
+                </p>
             </footer>
         </div>
     );

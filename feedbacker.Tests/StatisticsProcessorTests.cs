@@ -33,9 +33,9 @@ public class StatisticsProcessorTests
             .Then(A.CallTo(() => builder.Build(rawData))
                 .MustHaveHappenedOnceExactly())
             .Then(A.CallTo(() => repository.SaveAsync(
-                    uploadResult.ReportId, 
-                    userId, 
-                    result, 
+                    new ReportId(uploadResult.ReportId),
+                    userId,
+                    result,
                     CancellationToken.None)
                 )
                 .MustHaveHappenedOnceExactly());

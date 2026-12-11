@@ -37,7 +37,7 @@ public class ScaleAverageCalculator : IStatisticCalculator
         return new StatisticResult
         {
             StatisticName = Name,
-            GroupName = context.GroupFilter,
+            GroupName = context.GetEffectiveGroupName(),
             SubjectName = context.SubjectFilter,
             ResponsesCount = scores.Count,
             Value = average
