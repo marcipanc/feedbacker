@@ -10,6 +10,7 @@
     </PropertyGroup>
 
     <ItemGroup>
+        <PackageReference Include="ClosedXML" Version="0.105.1" />
         <PackageReference Include="coverlet.collector" Version="6.0.4"/>
         <PackageReference Include="FakeItEasy" Version="9.0.1" />
         <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.14.0"/>
@@ -25,6 +26,7 @@
     <ItemGroup>
       <ProjectReference Include="..\feedbacker.Application\feedbacker.Application.csproj" />
       <ProjectReference Include="..\feedbacker.Domain\feedbacker.Domain.csproj"/>
+      <ProjectReference Include="..\feedbacker.Infrastructure\feedbacker.Infrastructure.csproj" />
     </ItemGroup>
 
 </Project>
