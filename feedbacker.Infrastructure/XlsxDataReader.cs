@@ -14,7 +14,7 @@ public sealed class XlsxDataReader(Stream stream) : IDataReader
     private const int QuestionRowNumber = 2;
     private const int FirstDataRowNumber = 3;
 
-    private readonly Stream _inputStream = stream ?? throw new ArgumentNullException(nameof(stream));
+    private readonly Stream inputStream = stream ?? throw new ArgumentNullException(nameof(stream));
 
     public Task<IReadOnlyList<StudentResponse>> ReadAsync(CancellationToken ct = default)
     {
@@ -27,7 +27,7 @@ public sealed class XlsxDataReader(Stream stream) : IDataReader
     {
         try
         {
-            using var ownedStream = _inputStream;
+            using var ownedStream = inputStream;
             using var workbook = new XLWorkbook(ownedStream);
             var worksheet = ResolveWorksheet(workbook);
             var columns = MapColumns(worksheet);
@@ -44,8 +44,11 @@ public sealed class XlsxDataReader(Stream stream) : IDataReader
 
             return responses;
         }
-        
-        catch (InvalidOperationException ex)
+        catch (OperationCanceledException)
+        {
+            throw;
+        }
+        catch (Exception ex) when (ex is InvalidOperationException or FileFormatException or IOException)
         {
             throw new InvalidDataException($"Не удалось прочитать Excel-файл опроса: {ex.Message}", ex);
         }
@@ -93,9 +96,10 @@ public sealed class XlsxDataReader(Stream stream) : IDataReader
             columns.Add(new ColumnDefinition(columnNumber, resolvedSubject, questionTitle, isGroupColumn));
         }
 
-        return columns.Any(column => column.IsGroupColumn) ?
-            columns :
+        if (!columns.Any(column => column.IsGroupColumn))
             throw new InvalidDataException($"В таблице отсутствует обязательный столбец \"{GroupColumnTitle}\".");
+
+        return columns;
     }
 
     private static StudentResponse? ParseRow(IXLRow row, List<ColumnDefinition> columns)
