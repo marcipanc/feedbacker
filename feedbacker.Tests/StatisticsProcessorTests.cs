@@ -1,6 +1,7 @@
 ﻿using FakeItEasy;
 using feedbacker.Application;
 using feedbacker.Domain;
+using feedbacker.Domain.Statistics;
 
 namespace Tests;
 
@@ -17,7 +18,8 @@ public class StatisticsProcessorTests
             .Returns(rawData);
 
         var builder = A.Fake<ISurveyReportBuilder>();
-        A.CallTo(() => builder.Build(rawData))
+        A.CallTo(() => builder.Build(rawData,
+                A<IEnumerable<MetricCalculationTask>>._, A<IEnumerable<CommentTask>>._))
             .Returns(result);
 
         var repository = A.Fake<IReportRepository>();
@@ -31,7 +33,8 @@ public class StatisticsProcessorTests
         Assert.That(uploadResult.ProcessedRows, Is.EqualTo(10));
         A.CallTo(() => reader.ReadAsync(CancellationToken.None))
             .MustHaveHappenedOnceExactly()
-            .Then(A.CallTo(() => builder.Build(rawData))
+            .Then(A.CallTo(() => builder.Build(rawData,
+                    A<IEnumerable<MetricCalculationTask>>._, A<IEnumerable<CommentTask>>._))
                 .MustHaveHappenedOnceExactly())
             .Then(A.CallTo(() => repository.SaveAsync(
                     new ReportId(uploadResult.ReportId),
