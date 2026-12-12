@@ -1,5 +1,4 @@
 using feedbacker.Domain;
-using feedbacker.Domain.Statistics;
 
 namespace feedbacker.Application;
 
@@ -15,8 +14,7 @@ public interface IDataExporter
 
 public interface ISurveyReportBuilder
 {   
-    SurveyReport Build(IReadOnlyList<StudentResponse> responses,
-        IEnumerable<MetricCalculationTask> tasks, IEnumerable<CommentTask> commentTasks);
+    SurveyReport Build(IReadOnlyList<StudentResponse> responses);
 }
 
 public interface IStatisticsProcessor
