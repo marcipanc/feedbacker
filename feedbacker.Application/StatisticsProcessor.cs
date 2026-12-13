@@ -1,6 +1,3 @@
-using feedbacker.Application.Builders;
-using feedbacker.Application.StatiscicsFilter;
-
 namespace feedbacker.Application;
 
 public class StatisticsProcessor(
@@ -12,11 +9,7 @@ public class StatisticsProcessor(
     {
         var reportId = ReportId.New();
         var rawData = await reader.ReadAsync(ct);
-        var builder = new SurveyMetricsBuilder();
-        var commentBuilber = new CommentTaskBuilder();
-        var tasks = builder.BuildTasks(rawData);
-        var comments = commentBuilber.BuildTasks(rawData);
-        var result = surveyReportBuilder.Build(rawData, tasks, comments);
+        var result = surveyReportBuilder.Build(rawData);
         await repository.SaveAsync(reportId, userId, result,  ct);
 
         return new UploadResult(reportId.Value, result.Info.TotalResponses, "Success"); // Пока не оч информативно, но можно вытащить reportId

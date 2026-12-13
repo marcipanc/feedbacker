@@ -18,8 +18,7 @@ public class StatisticsProcessorTests
             .Returns(rawData);
 
         var builder = A.Fake<ISurveyReportBuilder>();
-        A.CallTo(() => builder.Build(rawData,
-                A<IEnumerable<MetricCalculationTask>>._, A<IEnumerable<CommentTask>>._))
+        A.CallTo(() => builder.Build(rawData))
             .Returns(result);
 
         var repository = A.Fake<IReportRepository>();
@@ -33,8 +32,7 @@ public class StatisticsProcessorTests
         Assert.That(uploadResult.ProcessedRows, Is.EqualTo(10));
         A.CallTo(() => reader.ReadAsync(CancellationToken.None))
             .MustHaveHappenedOnceExactly()
-            .Then(A.CallTo(() => builder.Build(rawData,
-                    A<IEnumerable<MetricCalculationTask>>._, A<IEnumerable<CommentTask>>._))
+            .Then(A.CallTo(() => builder.Build(rawData))
                 .MustHaveHappenedOnceExactly())
             .Then(A.CallTo(() => repository.SaveAsync(
                     new ReportId(uploadResult.ReportId),

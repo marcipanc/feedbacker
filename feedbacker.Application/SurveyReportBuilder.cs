@@ -1,14 +1,10 @@
-using System;
-using System.Collections.Generic;
-using System.Linq;
 using feedbacker.Domain;
 using feedbacker.Domain.Statistics;
-
+using feedbacker.Application.StatiscicsFilter;
 namespace feedbacker.Application;
 
 public class SurveyReportBuilder : ISurveyReportBuilder
 {
-    // Словарь групп нужен для сводки и разбиения
     private readonly Dictionary<string, List<string>> _groupsMap = new()
     {
         { "ФТ 201", new List<string> { "ФТ 201-1", "ФТ 201-2" } },
@@ -17,25 +13,19 @@ public class SurveyReportBuilder : ISurveyReportBuilder
         { "ФТ 204", new List<string> { "ФТ 204-1", "ФТ 204-2" } }
     };
 
-    // ИЗМЕНЕНО: теперь принимаем IEnumerable<CommentTask> commentTasks
-    public SurveyReport Build(
-        IReadOnlyList<StudentResponse> responses,
-        IEnumerable<MetricCalculationTask> tasks,
-        IEnumerable<CommentTask> commentTasks)
+    public SurveyReport Build(IReadOnlyList<StudentResponse> responses)
     {
         ArgumentNullException.ThrowIfNull(responses);
-        ArgumentNullException.ThrowIfNull(tasks);
-        ArgumentNullException.ThrowIfNull(commentTasks);
+        var metricsBuilder = new SurveyMetricsBuilder();
+        var metricTasks = metricsBuilder.BuildTasks(responses);
 
-        // 1. ЗАПУСКАЕМ РАННЕР ДЛЯ МЕТРИК
-        var metricsRunner = new SurveyStatisticsRunner();
-        var metricResults = metricsRunner.CalculateAll(responses, tasks);
+        var commentsBuilder = new CommentTaskBuilder();
+        var commentTasks = commentsBuilder.BuildTasks(responses);
+        var statsRunner = new SurveyStatisticsRunner();
+        var metricResults = statsRunner.CalculateAll(responses, metricTasks);
 
-        // 2. ЗАПУСКАЕМ КОЛЛЕКТОР ДЛЯ КОММЕНТАРИЕВ
         var commentsRunner = new CommentCollectorAll();
         var commentResults = commentsRunner.CollectAll(responses, commentTasks);
-
-        // 3. Шапка отчета
         var info = new ReportInfo(
             Semester: "3 семестр 2025-2026",
             TotalResponses: responses.Count,
@@ -43,19 +33,11 @@ public class SurveyReportBuilder : ISurveyReportBuilder
             ScaleMax: 4
         );
 
-        // 4. NPS
         var nps = BuildNpsSection(responses, metricResults);
-
-        // 5. Лучшие курсы
         var bestCourses = BuildBestCourses(metricResults);
-
-        // 6. Секции по каждому предмету
         var subjectSections = BuildSubjectSections(responses, metricResults, commentResults);
-
-        // 7. Сводка
         var summary = BuildSummarySection(metricResults, bestCourses);
 
-        // 8. Общие комментарии
         var generalCommentsItems = commentResults
             .Where(c => string.IsNullOrEmpty(c.SubjectName) || c.SubjectName == "General")
             .Select(c => new GeneralComment(c.GroupName, c.Text)) 
@@ -65,9 +47,6 @@ public class SurveyReportBuilder : ISurveyReportBuilder
         return new SurveyReport(info, summary, subjectSections, generalComments, nps);
     }
 
-    // =====================================================================
-    // СБОРКА NPS
-    // =====================================================================
     private NpsSection BuildNpsSection(IReadOnlyList<StudentResponse> responses, IReadOnlyList<StatisticResult> metricResults)
     {
         var npsResult = metricResults.FirstOrDefault(r => r.StatisticName == "NPS");
@@ -97,10 +76,7 @@ public class SurveyReportBuilder : ISurveyReportBuilder
             Value: npsResult?.Value
         );
     }
-
-    // =====================================================================
-    // СБОРКА ЛУЧШИХ КУРСОВ
-    // =====================================================================
+    
     private List<BestCourseRow> BuildBestCourses(IReadOnlyList<StatisticResult> metricResults)
     {
         return metricResults
@@ -113,9 +89,6 @@ public class SurveyReportBuilder : ISurveyReportBuilder
             .ToList();
     }
 
-    // =====================================================================
-    // СБОРКА СЕКЦИЙ ПРЕДМЕТОВ
-    // =====================================================================
     private List<SubjectSection> BuildSubjectSections(
         IReadOnlyList<StudentResponse> responses, 
         IReadOnlyList<StatisticResult> metricResults,
@@ -152,10 +125,6 @@ public class SurveyReportBuilder : ISurveyReportBuilder
 
         return sections;
     }
-
-    // =====================================================================
-    // СБОРКА СВОДКИ
-    // =====================================================================
     private SummarySection BuildSummarySection(IReadOnlyList<StatisticResult> metricResults, List<BestCourseRow> bestCourses)
     {
         var subjectSummaryRows = metricResults
@@ -200,10 +169,7 @@ public class SurveyReportBuilder : ISurveyReportBuilder
 
         return new SummarySection(subjectSummaryRows, groupScoresRows, streamTotal, bestCourses);
     }
-
-    // =====================================================================
-    // ВСПОМОГАТЕЛЬНЫЙ МЕТОД ДЛЯ СБОРКИ ТАБЛИЦЫ ПРЕДМЕТА
-    // =====================================================================
+    
     private SubjectTable BuildTable(string subject, List<StatisticResult> subjectResults)
     {
         var headers = subjectResults

@@ -1,8 +1,7 @@
 ﻿using feedbacker.Domain;
 using feedbacker.Domain.Statistics;
-using feedbacker.Application.StatiscicsFilter;
 
-namespace feedbacker.Application.Builders;
+namespace feedbacker.Application.StatiscicsFilter;
 
 public class CommentTaskBuilder
 {
