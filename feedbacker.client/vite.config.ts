@@ -45,6 +45,10 @@ export default defineConfig({
             '@': fileURLToPath(new URL('./src', import.meta.url))
         }
     },
+    build: {
+        outDir: fileURLToPath(new URL('../feedbacker.Server/wwwroot', import.meta.url)),
+        emptyOutDir: true,
+    },
     server: {
         proxy: {
             '^/weatherforecast': {
