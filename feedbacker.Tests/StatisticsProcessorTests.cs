@@ -80,7 +80,7 @@ public class StatisticsProcessorTests
 
         var exporter = A.Fake<IDataExporter>();
 
-        Assert.ThrowsAsync<KeyNotFoundException>(() =>
+        Assert.ThrowsAsync<ReportNotFoundException>(() =>
             processor.LoadAsync(reportId, exporter, CancellationToken.None));
     }
 

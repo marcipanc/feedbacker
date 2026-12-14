@@ -19,7 +19,7 @@ public class StatisticsProcessor(
     {
         var report = await repository.GetAsync(reportId, ct);
         if (report is null)
-            throw new KeyNotFoundException($"Report {reportId.Value} not found");
+            throw new ReportNotFoundException(reportId);
             
         await exporter.ExportAsync(report, ct);
         
