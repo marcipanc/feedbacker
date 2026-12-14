@@ -13,7 +13,7 @@ public class AuthService(IUserRepository users) : IAuthService
         ValidatePassword(password);
 
         if (await users.GetByUsernameAsync(normalized, ct) is not null)
-            throw new InvalidOperationException($"Username '{normalized}' is already taken.");
+            throw new UsernameTakenException(normalized);
 
         var (hash, salt) = PasswordHasher.Hash(password);
         var user = new UserAccount(UserId.New(), normalized, hash, salt);
@@ -42,9 +42,9 @@ public class AuthService(IUserRepository users) : IAuthService
         var normalized = (username ?? string.Empty).Trim();
 
         if (normalized.Length < MinUsernameLength)
-            throw new ArgumentException($"Username must be at least {MinUsernameLength} characters.");
+            throw new RequestValidationException($"Username must be at least {MinUsernameLength} characters.");
         if (normalized.Length > MaxUsernameLength)
-            throw new ArgumentException($"Username must be at most {MaxUsernameLength} characters.");
+            throw new RequestValidationException($"Username must be at most {MaxUsernameLength} characters.");
 
         return normalized;
     }
@@ -52,10 +52,10 @@ public class AuthService(IUserRepository users) : IAuthService
     private static void ValidatePassword(string? password)
     {
         if (string.IsNullOrEmpty(password))
-            throw new ArgumentException("Password is required.");
+            throw new RequestValidationException("Password is required.");
         if (password.Length < MinPasswordLength)
-            throw new ArgumentException($"Password must be at least {MinPasswordLength} characters.");
+            throw new RequestValidationException($"Password must be at least {MinPasswordLength} characters.");
         if (password.Length > MaxPasswordLength)
-            throw new ArgumentException($"Password must be at most {MaxPasswordLength} characters.");
+            throw new RequestValidationException($"Password must be at most {MaxPasswordLength} characters.");
     }
 }

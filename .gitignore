@@ -36,3 +36,6 @@ obj/
 *.userosscache
 *.sln.docstates
 *obj\\Debug*
+
+# Клиентская сборка (vite outDir)
+feedbacker.Server/wwwroot/

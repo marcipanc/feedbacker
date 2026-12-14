@@ -1,5 +1,6 @@
 using System.Text;
 using ClosedXML.Excel;
+using feedbacker.Application;
 using feedbacker.Infrastructure;
 
 namespace Tests;
@@ -90,7 +91,7 @@ public class XlsxDataReaderTests
 
         var reader = new XlsxDataReader(stream);
 
-        Assert.ThrowsAsync<InvalidDataException>(async () => await reader.ReadAsync(CancellationToken.None));
+        Assert.ThrowsAsync<InvalidReportFileException>(async () => await reader.ReadAsync(CancellationToken.None));
     }
 
     [Test]
@@ -101,7 +102,7 @@ public class XlsxDataReaderTests
 
         var reader = new XlsxDataReader(stream);
 
-        Assert.ThrowsAsync<InvalidDataException>(async () => await reader.ReadAsync(CancellationToken.None));
+        Assert.ThrowsAsync<InvalidReportFileException>(async () => await reader.ReadAsync(CancellationToken.None));
     }
 
     private static MemoryStream CreateWorkbookStream(Action<IXLWorksheet> configureSheet)

@@ -25,4 +25,10 @@
     <ProjectReference Include="..\feedbacker.Infrastructure\feedbacker.Infrastructure.csproj" />
   </ItemGroup>
 
+  <!-- Перед сборкой сервера собираем клиент: vite кладёт его в wwwroot,
+       чтобы продакшен-сервер отдавал не только API, но и страницу. -->
+  <Target Name="BuildSpa" BeforeTargets="BeforeBuild" Condition="'$(DesignTimeBuild)' != 'true'">
+    <Exec Command="npm run build" WorkingDirectory="$(MSBuildProjectDirectory)/../feedbacker.client" />
+  </Target>
+
 </Project>

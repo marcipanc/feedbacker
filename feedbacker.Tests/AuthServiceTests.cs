@@ -35,7 +35,7 @@ public class AuthServiceTests
 
         var authService = new AuthService(repository);
 
-        Assert.ThrowsAsync<InvalidOperationException>(() =>
+        Assert.ThrowsAsync<UsernameTakenException>(() =>
             authService.RegisterAsync("roman", "secret123"));
     }
 
@@ -45,7 +45,7 @@ public class AuthServiceTests
         var repository = A.Fake<IUserRepository>();
         var authService = new AuthService(repository);
 
-        Assert.ThrowsAsync<ArgumentException>(() =>
+        Assert.ThrowsAsync<RequestValidationException>(() =>
             authService.RegisterAsync("ab", "secret123"));
     }
 
@@ -55,7 +55,7 @@ public class AuthServiceTests
         var repository = A.Fake<IUserRepository>();
         var authService = new AuthService(repository);
 
-        Assert.ThrowsAsync<ArgumentException>(() =>
+        Assert.ThrowsAsync<RequestValidationException>(() =>
             authService.RegisterAsync("roman", "123"));
     }
 

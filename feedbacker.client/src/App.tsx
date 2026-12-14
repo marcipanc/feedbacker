@@ -1,4 +1,4 @@
-﻿import { useState, type ChangeEvent, type FormEvent, type MouseEvent } from 'react';
+﻿import {useState, type ChangeEvent, type FormEvent, type MouseEvent} from 'react';
 import './App.css';
 import {
     ApiError,
@@ -10,7 +10,7 @@ import {
     uploadReport,
     type Session,
 } from './api';
-import { clearSession, loadSession, saveSession } from './session';
+import {clearSession, loadSession, saveSession} from './session';
 
 type AuthMode = 'login' | 'register';
 type AuthStatus =
@@ -34,11 +34,11 @@ function App() {
     const [authMode, setAuthMode] = useState<AuthMode>('login');
     const [username, setUsername] = useState('');
     const [password, setPassword] = useState('');
-    const [authStatus, setAuthStatus] = useState<AuthStatus>({ state: 'idle' });
+    const [authStatus, setAuthStatus] = useState<AuthStatus>({state: 'idle'});
 
     const [surveyFile, setSurveyFile] = useState<File | null>(null);
-    const [uploadStatus, setUploadStatus] = useState<UploadStatus>({ state: 'idle' });
-    const [downloadStatus, setDownloadStatus] = useState<DownloadStatus>({ state: 'idle' });
+    const [uploadStatus, setUploadStatus] = useState<UploadStatus>({state: 'idle'});
+    const [downloadStatus, setDownloadStatus] = useState<DownloadStatus>({state: 'idle'});
 
     const isSending = uploadStatus.state === 'sending';
     const isDownloading = downloadStatus.state === 'loading';
@@ -50,12 +50,12 @@ function App() {
         clearSession();
         setSession(null);
         setAuthMode('login');
-        setAuthStatus({ state: 'idle' });
+        setAuthStatus({state: 'idle'});
         setUsername('');
         setPassword('');
         setSurveyFile(null);
-        setUploadStatus({ state: 'idle' });
-        setDownloadStatus({ state: 'idle' });
+        setUploadStatus({state: 'idle'});
+        setDownloadStatus({state: 'idle'});
     }
 
     function handleSessionFailure(error: unknown) {
@@ -66,7 +66,7 @@ function App() {
 
     async function handleAuthSubmit(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
-        setAuthStatus({ state: 'sending' });
+        setAuthStatus({state: 'sending'});
 
         try {
             const nextSession =
@@ -78,23 +78,23 @@ function App() {
             setSession(nextSession);
             setUsername('');
             setPassword('');
-            setAuthStatus({ state: 'idle' });
+            setAuthStatus({state: 'idle'});
         } catch (error) {
-            setAuthStatus({ state: 'failed', message: toErrorMessage(error) });
+            setAuthStatus({state: 'failed', message: toErrorMessage(error)});
         }
     }
 
     function switchAuthMode(event: MouseEvent<HTMLAnchorElement>, mode: AuthMode) {
         event.preventDefault();
         setAuthMode(mode);
-        setAuthStatus({ state: 'idle' });
+        setAuthStatus({state: 'idle'});
         setPassword('');
     }
 
     function handleSurveyExportChange(event: ChangeEvent<HTMLInputElement>) {
         setSurveyFile(event.target.files?.[0] ?? null);
-        setUploadStatus({ state: 'idle' });
-        setDownloadStatus({ state: 'idle' });
+        setUploadStatus({state: 'idle'});
+        setDownloadStatus({state: 'idle'});
     }
 
     async function handleProcessClick() {
@@ -102,8 +102,8 @@ function App() {
             return;
         }
 
-        setUploadStatus({ state: 'sending' });
-        setDownloadStatus({ state: 'idle' });
+        setUploadStatus({state: 'sending'});
+        setDownloadStatus({state: 'idle'});
 
         try {
             const result = await uploadReport(surveyFile, session.userId);
@@ -115,7 +115,7 @@ function App() {
             });
         } catch (error) {
             handleSessionFailure(error);
-            setUploadStatus({ state: 'failed', message: toErrorMessage(error) });
+            setUploadStatus({state: 'failed', message: toErrorMessage(error)});
         }
     }
 
@@ -124,15 +124,15 @@ function App() {
             return;
         }
 
-        setDownloadStatus({ state: 'loading' });
+        setDownloadStatus({state: 'loading'});
 
         try {
             const blob = await downloadReport(reportId, session.userId);
             saveBlobAsFile(blob, `report-${reportId}-statistics.xlsx`);
-            setDownloadStatus({ state: 'idle' });
+            setDownloadStatus({state: 'idle'});
         } catch (error) {
             handleSessionFailure(error);
-            setDownloadStatus({ state: 'failed', message: toErrorMessage(error) });
+            setDownloadStatus({state: 'failed', message: toErrorMessage(error)});
         }
     }
 
@@ -143,12 +143,6 @@ function App() {
                     <a className="app-header__brand" href="/">
                         Feedbacker
                     </a>
-                    {session !== null && (
-                        <nav className="app-header__nav" aria-label="Навигация">
-                            <a href="#upload">Загрузка</a>
-                            <a href="#actions">Отчёт</a>
-                        </nav>
-                    )}
                     {session !== null && (
                         <div className="app-header__user">
                             <span className="app-header__username">{session.username}</span>
@@ -230,8 +224,8 @@ function App() {
                                     {authStatus.state === 'sending'
                                         ? 'Отправка…'
                                         : authMode === 'login'
-                                          ? 'Войти'
-                                          : 'Зарегистрироваться'}
+                                            ? 'Войти'
+                                            : 'Зарегистрироваться'}
                                 </button>
                             </div>
                         </form>
@@ -272,7 +266,7 @@ function App() {
 
                         <section id="upload" className="panel" aria-labelledby="upload-heading">
                             <h2 id="upload-heading">Файлы</h2>
-                            <p className="panel__hint">Поддерживаются форматы .csv и .xlsx</p>
+                            <p className="panel__hint">Поддерживаются форматы .xlsx</p>
 
                             <div className="file-field">
                                 <label className="file-field__label" htmlFor="survey-export">
@@ -283,7 +277,7 @@ function App() {
                                     id="survey-export"
                                     className="file-field__input"
                                     type="file"
-                                    accept=".csv,.xlsx"
+                                    accept=".xlsx"
                                     onChange={handleSurveyExportChange}
                                 />
                                 <p
@@ -323,8 +317,8 @@ function App() {
                                         'Отправка файла на сервер…'}
                                     {uploadStatus.state === 'received' &&
                                         `Готово: обработано строк — ${uploadStatus.processedRows}` +
-                                            ` · статус: ${uploadStatus.status}` +
-                                            ` · отчёт: ${uploadStatus.reportId}`}
+                                        ` · статус: ${uploadStatus.status}` +
+                                        ` · отчёт: ${uploadStatus.reportId}`}
                                     {uploadStatus.state === 'failed' &&
                                         `Ошибка: ${uploadStatus.message}`}
                                 </p>
@@ -346,10 +340,6 @@ function App() {
 
             <footer className="app-footer">
                 <p>Feedbacker — парсинг выгрузок опросов и построение отчётов.</p>
-                <p>
-                    Авторизация: POST /api/auth/register и /api/auth/login; загрузка
-                    отчёта: POST /api/reports; скачивание: GET /api/reports/{'{id}'}/export.
-                </p>
             </footer>
         </div>
     );

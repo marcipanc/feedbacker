@@ -1,3 +1,4 @@
+using feedbacker.Application;
 using feedbacker.Server.Reports;
 using Microsoft.AspNetCore.Diagnostics;
 using Microsoft.AspNetCore.Mvc;
@@ -8,22 +9,36 @@ public class GlobalExceptionHandler(
     ILogger<GlobalExceptionHandler> logger,
     IProblemDetailsService problemDetailsService) : IExceptionHandler
 {
+    private const string ProblemType = "about:blank";
+    
     public async ValueTask<bool> TryHandleAsync(
         HttpContext httpContext,
         Exception exception,
         CancellationToken cancellationToken)
     {
-        logger.LogError(exception, "Unhandled exception occured. TraceID: {TraceId}",
-            httpContext.TraceIdentifier);
+        if (exception is OperationCanceledException
+            && httpContext.RequestAborted.IsCancellationRequested)
+        {
+            logger.LogDebug("Request cancelled by the client. TraceID: {TraceId}", httpContext.TraceIdentifier);
+            if (!httpContext.Response.HasStarted)
+                httpContext.Response.StatusCode = StatusCodes.Status499ClientClosedRequest;
+            return true;
+        }
         
         var (statusCode, title) = MapException(exception);
         httpContext.Response.StatusCode = statusCode;
-
+        
+        if (statusCode >= StatusCodes.Status500InternalServerError)
+            logger.LogError(exception, "Unhandled exception. TraceID: {TraceId}", httpContext.TraceIdentifier);
+        else
+            logger.LogWarning("Request failed with {StatusCode} ({ExceptionType}): {Message}. TraceID: {TraceId}",
+                statusCode, exception.GetType().Name, exception.Message, httpContext.TraceIdentifier);
+            
         var problemDetails = new ProblemDetails
         {
             Status = statusCode,
             Title = title,
-            Type = GetProblemType(statusCode),
+            Type = ProblemType,
             Instance = $"{httpContext.Request.Method} {httpContext.Request.Path}",
             Detail = GetSafeErrorMessage(exception, httpContext),
         };
@@ -38,25 +53,19 @@ public class GlobalExceptionHandler(
 
     private static (int Status, string Title) MapException(Exception exception) => exception switch
     {
-        ArgumentException or BadHttpRequestException => (StatusCodes.Status400BadRequest, "Bad Request"),
-        KeyNotFoundException => (StatusCodes.Status404NotFound, "Not Found"),
-        InvalidOperationException => (StatusCodes.Status409Conflict, "Conflict"),
-        UnsupportedFileFormatException => (StatusCodes.Status400BadRequest, "Unsupported file format"),
+        RequestValidationException or UnsupportedFileFormatException 
+            => (StatusCodes.Status400BadRequest, "Bad Request"),
+        InvalidReportFileException 
+            => (StatusCodes.Status422UnprocessableEntity, "Unprocessable report file"),
+        ReportNotFoundException 
+            => (StatusCodes.Status404NotFound, "Not Found"),
+        UsernameTakenException 
+            => (StatusCodes.Status409Conflict, "Conflict"), 
+        BadHttpRequestException { StatusCode: StatusCodes.Status413PayloadTooLarge } 
+            => (StatusCodes.Status413PayloadTooLarge, "Payload Too Large"),
+        BadHttpRequestException 
+            => (StatusCodes.Status400BadRequest, "Bad Request"),
         _ => (StatusCodes.Status500InternalServerError, "Internal Server Error")
-    };
-
-    private static string GetProblemType(int statusCode) => statusCode switch
-    {
-        StatusCodes.Status400BadRequest => "about:blank",
-        StatusCodes.Status403Forbidden => "about:blank",
-        StatusCodes.Status404NotFound => "about:blank",
-        StatusCodes.Status405MethodNotAllowed => "about:blank",
-        StatusCodes.Status409Conflict => "about:blank",
-        StatusCodes.Status422UnprocessableEntity => "about:blank",
-        StatusCodes.Status500InternalServerError => "about:blank",
-        StatusCodes.Status503ServiceUnavailable => "about:blank",
-    
-        _ => "about:blank"
     };
 
 
@@ -65,8 +74,7 @@ public class GlobalExceptionHandler(
         var env = context.RequestServices.GetRequiredService<IHostEnvironment>();
         if (env.IsDevelopment())
             return exception.Message;
-        return exception is ArgumentException or KeyNotFoundException
-            or InvalidOperationException or UnsupportedFileFormatException
+        return exception is AppException or BadHttpRequestException 
             ? exception.Message
             : null;
     }

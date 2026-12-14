@@ -1,3 +1,4 @@
+using System.Xml;
 using ClosedXML.Excel;
 using feedbacker.Application;
 using feedbacker.Domain;
@@ -48,10 +49,16 @@ public sealed class XlsxDataReader(Stream stream) : IDataReader
         {
             throw;
         }
-        catch (Exception ex) when (ex is InvalidOperationException or FileFormatException or IOException)
+        catch (InvalidReportFileException)
         {
-            throw new InvalidDataException($"Не удалось прочитать Excel-файл опроса: {ex.Message}", ex);
+            throw;
         }
+        catch (Exception ex) when (ex is InvalidOperationException or InvalidDataException or FileFormatException
+                                       or IOException or XmlException)
+        {
+            throw new InvalidReportFileException($"Не удалось прочитать Excel-файл опроса: {ex.Message}", ex);
+        }
+
     }
 
     private static IXLWorksheet ResolveWorksheet(XLWorkbook workbook)
@@ -61,7 +68,7 @@ public sealed class XlsxDataReader(Stream stream) : IDataReader
 
         var firstWorksheet = workbook.Worksheets.FirstOrDefault();
         if (firstWorksheet is null)
-            throw new InvalidDataException("Файл опроса не содержит ни одного листа.");
+            throw new InvalidReportFileException("Файл опроса не содержит ни одного листа.");
 
         return firstWorksheet;
     }
@@ -70,7 +77,7 @@ public sealed class XlsxDataReader(Stream stream) : IDataReader
     {
         var lastColumnNumber = worksheet.LastColumnUsed()?.ColumnNumber() ?? 0;
         if (lastColumnNumber == 0)
-            throw new InvalidDataException("Лист опроса пуст и не содержит заголовков.");
+            throw new InvalidReportFileException("Лист опроса пуст и не содержит заголовков.");
 
         var columns = new List<ColumnDefinition>();
         var currentSubject = string.Empty;
@@ -97,7 +104,7 @@ public sealed class XlsxDataReader(Stream stream) : IDataReader
         }
 
         if (!columns.Any(column => column.IsGroupColumn))
-            throw new InvalidDataException($"В таблице отсутствует обязательный столбец \"{GroupColumnTitle}\".");
+            throw new InvalidReportFileException($"В таблице отсутствует обязательный столбец \"{GroupColumnTitle}\".");
 
         return columns;
     }

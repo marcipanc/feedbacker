@@ -6,10 +6,10 @@ namespace feedbacker.Infrastructure.Repository;
 
 internal class StoredReport
 {
-    public Guid Id { get; set; }     
-    public Guid UserId { get; set; } 
-    public DateTime CreatedAt { get; set; }
-    public required string ReportJson { get; set; }   
+    public Guid Id { get; init; }     
+    public Guid UserId { get; init; } 
+    public DateTime CreatedAt { get; init; }
+    public required string ReportJson { get; init; }   
 }
 
 public class ReportRepository(ILiteDbContext context) : IReportRepository
@@ -31,9 +31,11 @@ public class ReportRepository(ILiteDbContext context) : IReportRepository
         return Task.FromResult(reportId);
     }
 
-    public Task<SurveyReport?> GetAsync(ReportId reportId, CancellationToken ct = default)
+    public Task<SurveyReport?> GetAsync(ReportId reportId, UserId userId,  CancellationToken ct = default)
     {
         var stored = Reports.FindById(reportId.Value);
+        if (stored is null || stored.UserId != userId.Value)
+            return Task.FromResult<SurveyReport?>(null);
         var report = JsonSerializer.Deserialize<SurveyReport>(stored.ReportJson);
         return Task.FromResult(report);
     }

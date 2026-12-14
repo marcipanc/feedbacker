@@ -43,7 +43,7 @@ public class ReportsController(
     [HttpGet("{reportId:guid}/export")]
     public async Task<IActionResult> Export(Guid reportId, CancellationToken cancellationToken)
     {
-        var (error, _) = await ResolveUserAsync(cancellationToken);
+        var (error, userId) = await ResolveUserAsync(cancellationToken);
         if (error is not null)
             return error;
 
@@ -52,7 +52,7 @@ public class ReportsController(
 
         var exporter = ioFactory.CreateExporter(fileName, output);
 
-        await statisticsProcessor.LoadAsync(new ReportId(reportId), exporter, cancellationToken);
+        await statisticsProcessor.LoadAsync(new ReportId(reportId), userId, exporter, cancellationToken);
 
         output.Position = 0;
 

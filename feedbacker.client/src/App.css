@@ -1,6 +1,4 @@
-﻿/* Стили в духе ulearn.me: белый фон, контейнер ~864px, тёмные пилюли, синие ссылки */
-
-.app {
+﻿.app {
     display: flex;
     flex-direction: column;
     flex: 1;
@@ -41,22 +39,6 @@
 .app-header__brand:hover {
     color: #2e5ad1;
     text-decoration: none;
-}
-
-.app-header__nav {
-    display: flex;
-    align-items: center;
-    gap: 20px;
-}
-
-.app-header__nav a {
-    color: #666;
-    text-decoration: none;
-    font-size: 15px;
-}
-
-.app-header__nav a:hover {
-    color: #111;
 }
 
 /* —— Основной контейнер —— */
@@ -166,7 +148,7 @@
     font-size: 13px;
 }
 
-/* —— Кнопки: тёмная пилюля как «Поехали» на ulearn —— */
+/* —— Кнопки: тёмная пилюля —— */
 .actions {
     display: flex;
     flex-wrap: wrap;

@@ -4,7 +4,7 @@ using feedbacker.Infrastructure;
 namespace feedbacker.Server.Reports;
 
 public class UnsupportedFileFormatException(string filename)
-    : Exception($"Unsupported file format: {Path.GetExtension(filename)}");
+    : AppException($"Unsupported file format: {Path.GetExtension(filename)}");
 
 public class ReportIoFactory : IReportIoFactory
 {
