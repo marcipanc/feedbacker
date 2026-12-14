@@ -6,10 +6,10 @@ namespace feedbacker.Infrastructure.Repository;
 
 internal class StoredReport
 {
-    public Guid Id { get; set; }     
-    public Guid UserId { get; set; } 
-    public DateTime CreatedAt { get; set; }
-    public required string ReportJson { get; set; }   
+    public Guid Id { get; init; }     
+    public Guid UserId { get; init; } 
+    public DateTime CreatedAt { get; init; }
+    public required string ReportJson { get; init; }   
 }
 
 public class ReportRepository(ILiteDbContext context) : IReportRepository
