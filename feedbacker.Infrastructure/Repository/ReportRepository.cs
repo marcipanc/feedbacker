@@ -31,9 +31,11 @@ public class ReportRepository(ILiteDbContext context) : IReportRepository
         return Task.FromResult(reportId);
     }
 
-    public Task<SurveyReport?> GetAsync(ReportId reportId, CancellationToken ct = default)
+    public Task<SurveyReport?> GetAsync(ReportId reportId, UserId userId,  CancellationToken ct = default)
     {
         var stored = Reports.FindById(reportId.Value);
+        if (stored is null || stored.UserId != userId.Value)
+            return Task.FromResult<SurveyReport?>(null);
         var report = JsonSerializer.Deserialize<SurveyReport>(stored.ReportJson);
         return Task.FromResult(report);
     }

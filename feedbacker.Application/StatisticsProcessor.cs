@@ -15,9 +15,9 @@ public class StatisticsProcessor(
         return new UploadResult(reportId.Value, result.Info.TotalResponses, "Success"); // Пока не оч информативно, но можно вытащить reportId
     }
 
-    public async Task<LoadResult> LoadAsync(ReportId reportId, IDataExporter exporter, CancellationToken ct = default)
+    public async Task<LoadResult> LoadAsync(ReportId reportId, UserId userId, IDataExporter exporter, CancellationToken ct = default)
     {
-        var report = await repository.GetAsync(reportId, ct);
+        var report = await repository.GetAsync(reportId, userId, ct);
         if (report is null)
             throw new ReportNotFoundException(reportId);
             

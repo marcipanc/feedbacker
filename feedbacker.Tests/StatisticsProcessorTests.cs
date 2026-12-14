@@ -47,9 +47,10 @@ public class StatisticsProcessorTests
     {
         var repository = A.Fake<IReportRepository>();
         var reportId = ReportId.New();
+        var userId = UserId.New();
 
         var report = CreateSurveyReport(totalResponses: 25);
-        A.CallTo(() => repository.GetAsync(reportId, CancellationToken.None))
+        A.CallTo(() => repository.GetAsync(reportId, userId, CancellationToken.None))
             .Returns(report);
 
         var builder = A.Fake<ISurveyReportBuilder>();
@@ -57,10 +58,10 @@ public class StatisticsProcessorTests
 
         var exporter = A.Fake<IDataExporter>();
 
-        var loadResult = await processor.LoadAsync(reportId, exporter, CancellationToken.None);
+        var loadResult = await processor.LoadAsync(reportId, userId, exporter, CancellationToken.None);
 
         Assert.That(loadResult.ProcessedRows, Is.EqualTo(25));
-        A.CallTo(() => repository.GetAsync(reportId, CancellationToken.None))
+        A.CallTo(() => repository.GetAsync(reportId, userId, CancellationToken.None))
             .MustHaveHappenedOnceExactly()
             .Then(A.CallTo(() => exporter.ExportAsync(report, CancellationToken.None))
                 .MustHaveHappenedOnceExactly());
@@ -71,8 +72,9 @@ public class StatisticsProcessorTests
     {
         var repository = A.Fake<IReportRepository>();
         var reportId = ReportId.New();
+        var userId = UserId.New();
 
-        A.CallTo(() => repository.GetAsync(reportId, CancellationToken.None))
+        A.CallTo(() => repository.GetAsync(reportId, userId, CancellationToken.None))
             .Returns<SurveyReport?>(null);
 
         var builder = A.Fake<ISurveyReportBuilder>();
@@ -81,7 +83,7 @@ public class StatisticsProcessorTests
         var exporter = A.Fake<IDataExporter>();
 
         Assert.ThrowsAsync<ReportNotFoundException>(() =>
-            processor.LoadAsync(reportId, exporter, CancellationToken.None));
+            processor.LoadAsync(reportId, userId, exporter, CancellationToken.None));
     }
 
     private static SurveyReport CreateSurveyReport(int totalResponses) =>
