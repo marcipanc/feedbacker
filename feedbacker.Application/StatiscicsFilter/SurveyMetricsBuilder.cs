@@ -29,16 +29,13 @@ public class SurveyMetricsBuilder
 
         foreach (var subjectName in availableSubjects)
         {
-            // Общий итог по предмету ("Всего")
             AddTasksForSubject(tasks, responses, subjectName, null);
 
-            // Объединенные группы (нужны для Сводки)
             foreach (var group in _groupsMap)
             {
                 AddTasksForSubject(tasks, responses, subjectName, group.Key);
             }
 
-            // Для Тервера и ООП дополнительно считаем по подгруппам
             if (IsSubgroupBasedSubject(subjectName))
             {
                 foreach (var subgroup in _groupsMap.Values.SelectMany(x => x))
@@ -57,7 +54,6 @@ public class SurveyMetricsBuilder
 
     private void AddGlobalTasks(List<MetricCalculationTask> tasks, IReadOnlyList<StudentResponse> responses)
     {
-        // NPS
         var npsQuestion = _extractor.FindGlobalQuestion(responses, "Какова вероятн");
         if (npsQuestion != null)
         {
@@ -73,7 +69,6 @@ public class SurveyMetricsBuilder
                 }));
         }
 
-        // Лучший курс
         var bestCourseQuestion = _extractor.FindGlobalQuestion(responses, "Выбери 2-4");
         if (bestCourseQuestion != null)
         {
@@ -137,6 +132,7 @@ public class SurveyMetricsBuilder
         if (subjectName.Contains("Дискрет", StringComparison.OrdinalIgnoreCase))
         {
             AddScale("Полезность практик", 0);
+            AddScale("Лектор", 2);
             AddScale("Практик", 3);
         }
         else if (subjectName.Contains("Матан", StringComparison.OrdinalIgnoreCase))
@@ -147,7 +143,8 @@ public class SurveyMetricsBuilder
         else if (subjectName.Contains("Тервер", StringComparison.OrdinalIgnoreCase))
         {
             AddScale("Лектор", 0);
-            AddScale("Практик", 1);
+            AddScale("Практик 1", 1);
+            AddScale("Практик 2", 2);
         }
         else if (subjectName.Contains("Питон", StringComparison.OrdinalIgnoreCase))
         {
@@ -161,15 +158,15 @@ public class SurveyMetricsBuilder
         }
         else if (subjectName.Contains("ООП", StringComparison.OrdinalIgnoreCase))
         {
-            // 0 -> Полезность лекций (онлайн-лекций), 1 -> Практик
             AddScale("Полезность лекций", 0);
             AddScale("Практик", 1);
         }
         else if (subjectName.Contains("Проект", StringComparison.OrdinalIgnoreCase))
         {
+            AddScale("Полезность лекций", 0);
             AddScale("Полезность практик", 1);
-            AddScale("Полезность лекций", 2);
-            AddScale("Практик", 3);
+            AddScale("Практик 1", 2);
+            AddScale("Практик 2", 3);
         }
         else if (subjectName.Contains("Софт", StringComparison.OrdinalIgnoreCase))
         {

@@ -29,7 +29,7 @@ public class HeaderExtractor
                     return (subjectName, answer.QuestionTitle);
             }
         }
-
+        
         return null;
     }
 

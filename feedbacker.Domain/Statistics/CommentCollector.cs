@@ -1,16 +1,12 @@
 namespace feedbacker.Domain;
 
+using feedbacker.Domain;
+
 public class CommentCollector
 {
     private static readonly HashSet<string> IgnoredPlaceholders = new(StringComparer.OrdinalIgnoreCase)
     {
-        "-",
-        "—",
-        "–",
-        "нет",
-        "no",
-        "none",
-        "n/a"
+        "-", "—", "–", "нет", "no", "none", "n/a"
     };
 
     public IReadOnlyList<CommentItem> Collect(
@@ -51,9 +47,17 @@ public class CommentCollector
 
             var validComments = subject.Answers
                 .Where(answer => ResponseFilterHelper.IsSameTitle(answer.QuestionTitle, filter.QuestionTitleFilter))
-                .Select(answer => answer.RawValue?.Trim())
-                .Where(IsMeaningfulComment)
-                .Select(text => new CommentItem(subject.SubjectName, normalizedGroup, text!));
+                .Select(answer => new
+                {
+                    Text = answer.RawValue?.Trim(),
+                    answer.QuestionTitle
+                })
+                .Where(x => IsMeaningfulComment(x.Text))
+                .Select(x => new CommentItem(
+                    subject.SubjectName,
+                    normalizedGroup,
+                    x.Text!,
+                    x.QuestionTitle));
 
             comments.AddRange(validComments);
         }
