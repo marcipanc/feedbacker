@@ -1,6 +1,6 @@
 namespace feedbacker.Domain;
 
-internal static class ResponseFilterHelper
+public static class ResponseFilterHelper
 {
     public static IEnumerable<StudentResponse> FilterByGroup(
         IEnumerable<StudentResponse> responses,
@@ -63,7 +63,7 @@ internal static class ResponseFilterHelper
             .FirstOrDefault(subject => IsSameTitle(subject.SubjectName, subjectFilter));
     }
 
-    internal static bool IsSameTitle(string left, string right) =>
+    public static bool IsSameTitle(string left, string right) =>
         string.Equals(left.Trim(), right.Trim(), StringComparison.OrdinalIgnoreCase);
 
     private static bool MatchesCondition(SubjectData subject, StatisticFilter context)

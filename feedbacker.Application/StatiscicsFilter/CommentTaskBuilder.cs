@@ -5,8 +5,8 @@ namespace feedbacker.Application.StatiscicsFilter;
 
 public class CommentTaskBuilder
 {
-    private readonly HeaderExtractor _extractor = new();
     private readonly CommentCollector _collector = new();
+
     private readonly Dictionary<string, List<string>> _groupsMap = new()
     {
         { "ФТ 201", new List<string> { "ФТ 201-1", "ФТ 201-2" } },
@@ -18,6 +18,8 @@ public class CommentTaskBuilder
     public List<CommentTask> BuildTasks(IReadOnlyList<StudentResponse> responses)
     {
         var tasks = new List<CommentTask>();
+        var allSubgroups = _groupsMap.Values.SelectMany(x => x).ToList();
+
         var availableSubjects = responses
             .SelectMany(r => r.Subjects.Keys)
             .Distinct()
@@ -25,34 +27,37 @@ public class CommentTaskBuilder
 
         foreach (var subjectName in availableSubjects)
         {
-            var commentHeader = _extractor.FindHeader(responses, subjectName, "Свободный") 
-                             ?? _extractor.FindHeader(responses, subjectName, "Расскажи");
+            var commentTitles = responses
+                .SelectMany(r => r.Subjects.TryGetValue(subjectName, out var sd)
+                    ? sd.Answers
+                    : Enumerable.Empty<QuestionAnswer>())
+                .Select(a => a.QuestionTitle)
+                .Where(t => !string.IsNullOrWhiteSpace(t) && IsCommentTitle(t!))
+                .Distinct(StringComparer.OrdinalIgnoreCase)
+                .ToList();
 
-            if (commentHeader == null)
-                continue; 
-            tasks.Add(new CommentTask(
-                _collector,
-                new StatisticFilter 
-                { 
-                    SubjectFilter = subjectName, 
-                    QuestionTitleFilter = commentHeader,
-                    GroupFilters = null 
-                }
-            ));
-            foreach (var group in _groupsMap)
+            foreach (var title in commentTitles)
             {
-                tasks.Add(new CommentTask(
-                    _collector,
-                    new StatisticFilter 
-                    { 
-                        SubjectFilter = subjectName, 
-                        QuestionTitleFilter = commentHeader,
-                        GroupFilters = group.Value
-                    }
-                ));
+                foreach (var subgroup in allSubgroups)
+                {
+                    tasks.Add(new CommentTask(
+                        _collector,
+                        new StatisticFilter
+                        {
+                            SubjectFilter = subjectName,
+                            QuestionTitleFilter = title,
+                            GroupFilter = subgroup
+                        }));
+                }
             }
         }
 
         return tasks;
     }
+
+    private static bool IsCommentTitle(string title) =>
+        title.Contains("Свободный", StringComparison.OrdinalIgnoreCase) ||
+        title.Contains("Расскажи", StringComparison.OrdinalIgnoreCase) ||
+        title.Contains("Впечатлен", StringComparison.OrdinalIgnoreCase) ||
+        title.Contains("Улучшил", StringComparison.OrdinalIgnoreCase);
 }

@@ -1,10 +1,13 @@
 ﻿using feedbacker.Domain;
+using feedbacker.Domain.Statistics;
+
 
 namespace feedbacker.Application.StatiscicsFilter;
 
 public class SurveyMetricsBuilder
 {
     private readonly HeaderExtractor _extractor = new();
+
     private readonly Dictionary<string, List<string>> _groupsMap = new()
     {
         { "ФТ 201", new List<string> { "ФТ 201-1", "ФТ 201-2" } },
@@ -16,7 +19,9 @@ public class SurveyMetricsBuilder
     public List<MetricCalculationTask> BuildTasks(IReadOnlyList<StudentResponse> responses)
     {
         var tasks = new List<MetricCalculationTask>();
+
         AddGlobalTasks(tasks, responses);
+
         var availableSubjects = responses
             .SelectMany(r => r.Subjects.Keys)
             .Distinct()
@@ -25,32 +30,51 @@ public class SurveyMetricsBuilder
         foreach (var subjectName in availableSubjects)
         {
             AddTasksForSubject(tasks, responses, subjectName, null);
+
             foreach (var group in _groupsMap)
             {
-                AddTasksForSubject(tasks, responses, subjectName, group.Value);
+                AddTasksForSubject(tasks, responses, subjectName, group.Key);
+            }
+
+            if (IsSubgroupBasedSubject(subjectName))
+            {
+                foreach (var subgroup in _groupsMap.Values.SelectMany(x => x))
+                {
+                    AddTasksForSubject(tasks, responses, subjectName, subgroup);
+                }
             }
         }
 
         return tasks;
     }
 
+    private static bool IsSubgroupBasedSubject(string subjectName) =>
+        subjectName.Contains("Тервер", StringComparison.OrdinalIgnoreCase) ||
+        subjectName.Contains("ООП", StringComparison.OrdinalIgnoreCase);
+
     private void AddGlobalTasks(List<MetricCalculationTask> tasks, IReadOnlyList<StudentResponse> responses)
     {
-        var npsTitle = _extractor.GetGlobalHeader(responses, "Какова вероятн");
-        if (npsTitle != null)
+        var npsQuestion = _extractor.FindGlobalQuestion(responses, "Какова вероятн");
+        if (npsQuestion != null)
         {
+            var (subject, questionTitle) = npsQuestion.Value;
+
             IStatisticCalculator npsCalc = new NpsCalculator();
-            
             tasks.Add(new MetricCalculationTask(
                 npsCalc,
-                new StatisticFilter { QuestionTitleFilter = npsTitle, RequiredAnswerTitle = npsTitle }
-            ));
+                new StatisticFilter
+                {
+                    SubjectFilter = subject,
+                    QuestionTitleFilter = questionTitle
+                }));
         }
-        var bestCourseTitle = _extractor.GetGlobalHeader(responses, "Выбери 2-4");
-        var bestCourses = new[] { "Дискретная мат", "Математически", "Протоколы инте", "Язык Python", "Теория вероятн" };
-        
-        if (bestCourseTitle != null)
+
+        var bestCourseQuestion = _extractor.FindGlobalQuestion(responses, "Выбери 2-4");
+        if (bestCourseQuestion != null)
         {
+            var (subject, questionTitle) = bestCourseQuestion.Value;
+            var bestCourses = ExtractDistinctAnswers(responses, subject, questionTitle);
+
             foreach (var course in bestCourses)
             {
                 IStatisticCalculator choiceCalc = new ChoiceShareCalculator($"Лучший курс: {course}", course);
@@ -58,76 +82,97 @@ public class SurveyMetricsBuilder
                     choiceCalc,
                     new StatisticFilter
                     {
-                        QuestionTitleFilter = bestCourseTitle, 
-                        RequiredAnswerTitle = bestCourseTitle, 
-                        RequiredAnswerValue = course                    
-                    }
-                ));
+                        SubjectFilter = subject,
+                        QuestionTitleFilter = questionTitle
+                    }));
             }
         }
     }
 
+    private static List<string> ExtractDistinctAnswers(
+        IReadOnlyList<StudentResponse> responses,
+        string subject,
+        string questionTitle)
+    {
+        return responses
+            .SelectMany(r => r.Subjects.TryGetValue(subject, out var s)
+                ? s.Answers
+                : Enumerable.Empty<QuestionAnswer>())
+            .Where(a => ResponseFilterHelper.IsSameTitle(a.QuestionTitle, questionTitle))
+            .SelectMany(a => (a.RawValue ?? string.Empty)
+                .Split(new[] { ',', ';', '\n' }, StringSplitOptions.RemoveEmptyEntries))
+            .Select(v => v.Trim())
+            .Where(v => !string.IsNullOrWhiteSpace(v))
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .ToList();
+    }
+
     private void AddTasksForSubject(
-        List<MetricCalculationTask> tasks, 
-        IReadOnlyList<StudentResponse> responses, 
-        string subjectName, 
-        List<string>? groupFilters)
+        List<MetricCalculationTask> tasks,
+        IReadOnlyList<StudentResponse> responses,
+        string subjectName,
+        string? groupFilter)
     {
         void AddScale(string title, int index)
         {
             var header = _extractor.GetHeaderByIndex(responses, subjectName, index);
-            if (header != null)
-            {
-                IStatisticCalculator scaleCalc = new ScaleAverageCalculator($"{subjectName}: {header}", 0, 4);
-                
-                tasks.Add(new MetricCalculationTask(
-                    scaleCalc,
-                    new StatisticFilter { GroupFilters = groupFilters, SubjectFilter = subjectName, QuestionTitleFilter = header }
-                ));
-            }
+            if (header == null) return;
+
+            IStatisticCalculator scaleCalc = new ScaleAverageCalculator($"{subjectName}: {title}", 0, 4);
+            tasks.Add(new MetricCalculationTask(
+                scaleCalc,
+                new StatisticFilter
+                {
+                    GroupFilter = groupFilter,
+                    SubjectFilter = subjectName,
+                    QuestionTitleFilter = header
+                }));
         }
+
         if (subjectName.Contains("Дискрет", StringComparison.OrdinalIgnoreCase))
         {
-            AddScale("Полезность курса", 0);
-            AddScale("Полезность задач", 2);
-            AddScale("Встретиться с практиком", 3);
+            AddScale("Полезность практик", 0);
+            AddScale("Лектор", 2);
+            AddScale("Практик", 3);
         }
         else if (subjectName.Contains("Матан", StringComparison.OrdinalIgnoreCase))
         {
-            AddScale("Встретиться с лектором", 0);
-            AddScale("Встретиться с практиком", 1);
+            AddScale("Лектор", 0);
+            AddScale("Практик", 1);
         }
         else if (subjectName.Contains("Тервер", StringComparison.OrdinalIgnoreCase))
         {
-            AddScale("Встретиться 1", 0);
-            AddScale("Встретиться 2", 1);
+            AddScale("Лектор", 0);
+            AddScale("Практик 1", 1);
+            AddScale("Практик 2", 2);
         }
         else if (subjectName.Contains("Питон", StringComparison.OrdinalIgnoreCase))
         {
-            AddScale("Встретиться", 0);
+            AddScale("Практик", 0);
         }
         else if (subjectName.Contains("Сети", StringComparison.OrdinalIgnoreCase))
         {
             AddScale("Полезность лекций", 0);
             AddScale("Полезность практик", 1);
-            AddScale("Встретиться", 2);
+            AddScale("Практик", 2);
         }
         else if (subjectName.Contains("ООП", StringComparison.OrdinalIgnoreCase))
         {
-            AddScale("Полезность", 0);
-            AddScale("Встретиться", 1);
+            AddScale("Полезность лекций", 0);
+            AddScale("Практик", 1);
         }
         else if (subjectName.Contains("Проект", StringComparison.OrdinalIgnoreCase))
         {
-            AddScale("Полезность 1", 0);
-            AddScale("Полезность 2", 1);
-            AddScale("Встретиться", 2);
+            AddScale("Полезность лекций", 0);
+            AddScale("Полезность практик", 1);
+            AddScale("Практик 1", 2);
+            AddScale("Практик 2", 3);
         }
         else if (subjectName.Contains("Софт", StringComparison.OrdinalIgnoreCase))
         {
-            AddScale("Полезность", 0);
-            AddScale("Встретиться с лектором", 1);
-            AddScale("Встретиться с практиком", 2);
+            AddScale("Лектор", 0);
+            AddScale("Практик", 1);
         }
     }
 }
+

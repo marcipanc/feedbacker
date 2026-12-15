@@ -1,3 +1,8 @@
 namespace feedbacker.Domain;
 
-public record CommentItem(string SubjectName, string GroupName, string Text);
+
+public sealed record CommentItem(
+    string SubjectName,
+    string GroupName,
+    string Text,
+    string QuestionTitle);
