@@ -41,6 +41,7 @@ app.UseExceptionHandler();
 app.UseStatusCodePages();
 
 app.UseDefaultFiles();
+app.UseStaticFiles();
 app.MapStaticAssets();
 
 // Configure the HTTP request pipeline.
